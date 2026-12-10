@@ -36,7 +36,7 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 - `repaso/` es solo de ejercicios de JavaScript, no es parte del producto.
 - Próximo paso: reemplazar `app/page.tsx` por una página mínima escrita a mano, y crear el repo público del editor en GitHub.
 - Repo público publicado en github.com/danirodri04/editor-colaborativo.
-
+- Etapa 2 hecha (editor CodeMirror funcionando, sin colaboración todavía). En "Registro de decisiones": CodeMirror instalado como codemirror, @codemirror/state y @codemirror/view, componente en frontend/app/components/Editor.tsx.
 ## Registro de decisiones
 
 - 2026-12-10: se descartó `src/`; se usan los valores por defecto de Next.js.
