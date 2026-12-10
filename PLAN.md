@@ -30,13 +30,20 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 
 ## Estado actual
 
-- Etapa 1 (base frontend): hecha.
-- Frontend creado con create-next-app, opción "recommended defaults": TypeScript, ESLint, Tailwind, App Router, sin carpeta `src`.
-- Las páginas viven en `frontend/app` (el plan original decía `src/app`; esto reemplaza esa ruta).
-- `repaso/` es solo de ejercicios de JavaScript, no es parte del producto.
-- Próximo paso: reemplazar `app/page.tsx` por una página mínima escrita a mano, y crear el repo público del editor en GitHub.
-- Repo público publicado en github.com/danirodri04/editor-colaborativo.
-- Etapa 2 hecha (editor CodeMirror funcionando, sin colaboración todavía). En "Registro de decisiones": CodeMirror instalado como codemirror, @codemirror/state y @codemirror/view, componente en frontend/app/components/Editor.tsx.
+## Estado actual
+- Etapa 1 (base del frontend): hecha.
+- Etapa 2 (editor CodeMirror): hecha. Componente en `frontend/app/components/Editor.tsx`.
+- Etapa 3 (colaboración): funcionando. Dos pestañas editan el mismo documento en tiempo real,
+con cursores de otros usuarios y sin conflictos de edición.
+- Servidor de sincronización Hocuspocus en `sync/` (puerto 1234).
+- Todavía no hay guardado: si se cierran todas las pestañas, el texto se pierde.
+- Pendiente: color distinto por usuario (hoy es fijo) y nombre de documento fijo ("documento-de-prueba").
+- Próximo paso: etapa 4, guardar los documentos (FastAPI + PostgreSQL).
 ## Registro de decisiones
 
 - 2026-12-10: se descartó `src/`; se usan los valores por defecto de Next.js.
+- 2026-12-10: CodeMirror 6 instalado como `codemirror`, `@codemirror/state` y `@codemirror/view`.
+- 2026-12-10: Colaboración con `yjs`, `@hocuspocus/provider` y `y-codemirror.next` en el frontend,
+y `@hocuspocus/server` en `sync/`.
+- 2026-12-10: Se usa `y-codemirror.next` (estable, Yjs v13) y no los paquetes `@y/*`, que son la línea inestable.
+- 2026-12-10: `sync/` usa `"type": "module"` en su `package.json` y tiene su propio `.gitignore` para `node_modules/`.

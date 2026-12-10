@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { EditorView, basicSetup } from "codemirror";
+import { EditorState } from "@codemirror/state";
+import * as Y from "yjs";
+import { HocuspocusProvider } from "@hocuspocus/provider";
+import { yCollab } from "y-codemirror.next";
 
 export default function Editor() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -9,13 +13,33 @@ export default function Editor() {
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const view = new EditorView({
-        doc: "Escribí acá...",
-        extensions: [basicSetup],
-        parent: containerRef.current,
+    const ydoc = new Y.Doc();
+    const provider = new HocuspocusProvider({
+      url: "ws://127.0.0.1:1234",
+      name: "documento-de-prueba",
+      document: ydoc,
+    });
+    const ytext = ydoc.getText("codemirror");
+
+    provider.awareness?.setLocalStateField("user", {
+      name: "Usuario " + Math.floor(Math.random() * 100),
+      color: "#30bced",
+      colorLight: "#30bced33",
     });
 
-    return () => view.destroy();
+    const view = new EditorView({
+      state: EditorState.create({
+        doc: ytext.toString(),
+        extensions: [basicSetup, yCollab(ytext, provider.awareness)],
+      }),
+      parent: containerRef.current,
+    });
+
+    return () => {
+      view.destroy();
+      provider.destroy();
+      ydoc.destroy();
+    };
   }, []);
 
   return <div ref={containerRef} className="h-96 w-full max-w-3xl border bg-white text-black" />;
