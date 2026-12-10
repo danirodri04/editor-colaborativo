@@ -29,8 +29,6 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 - Anoto lo aprendido en notas.md
 
 ## Estado actual
-
-## Estado actual
 - Etapa 1 (base del frontend): hecha.
 - Etapa 2 (editor CodeMirror): hecha. Componente en `frontend/app/components/Editor.tsx`.
 - Etapa 3 (colaboración): funcionando. Dos pestañas editan el mismo documento en tiempo real,
@@ -38,7 +36,19 @@ con cursores de otros usuarios y sin conflictos de edición.
 - Servidor de sincronización Hocuspocus en `sync/` (puerto 1234).
 - Todavía no hay guardado: si se cierran todas las pestañas, el texto se pierde.
 - Pendiente: color distinto por usuario (hoy es fijo) y nombre de documento fijo ("documento-de-prueba").
-- Próximo paso: etapa 4, guardar los documentos (FastAPI + PostgreSQL).
+- Etapa 4 (persistencia): en curso. Paso actual: 4.3.
+- API en `api/`: Python 3.14.11 con `.venv`, FastAPI 0.167.0 y `GET /health` funcionando en el puerto 8000.
+- PostgreSQL 19.0 instalado en Windows (servicio `postgresql-x64-19`, puerto 5432). Usuario `editor_app`, dueño de la base `editor`.
+
+### Etapa 4: pasos
+1. [x] Instalar PostgreSQL, crear el usuario `editor_app` y la base `editor`, y conectarse con `psql`.
+2. [x] Instalar Python, crear `api/` con entorno virtual y un FastAPI mínimo con `GET /health`.
+3. [ ] Conectar FastAPI a PostgreSQL (variables de entorno) y crear la tabla `documents`.
+4. [ ] Endpoints `GET` y `PUT /documents/{name}` que leen y guardan el estado binario de Yjs.
+5. [ ] En `sync/`, agregar `@hocuspocus/extension-database` con `fetch` y `store` que llaman a la API.
+6. [ ] Prueba completa: escribir, cerrar todas las pestañas, reiniciar los servidores y ver que el texto vuelve.
+7. [ ] Revisión, `.gitignore`/`.env.example`, notas y commit.
+
 ## Registro de decisiones
 
 - 2026-12-10: se descartó `src/`; se usan los valores por defecto de Next.js.
@@ -47,3 +57,7 @@ con cursores de otros usuarios y sin conflictos de edición.
 y `@hocuspocus/server` en `sync/`.
 - 2026-12-10: Se usa `y-codemirror.next` (estable, Yjs v13) y no los paquetes `@y/*`, que son la línea inestable.
 - 2026-12-10: `sync/` usa `"type": "module"` en su `package.json` y tiene su propio `.gitignore` para `node_modules/`.
+- 2026-12-10: Flujo de guardado: Hocuspocus (`extension-database`) → API FastAPI → PostgreSQL. El navegador no habla con la API para guardar.
+- 2026-12-10: Se guarda el estado binario de Yjs (`bytea`), no el texto plano, para no perder el historial del CRDT.
+- 2026-12-10: PostgreSQL se instala directo en Windows (instalador oficial), no con Docker, para aprender con menos piezas. Docker queda para la etapa de deploy.
+- 2026-12-10: Python 3.14 (no 3.15, por compatibilidad de librerías) con `venv` + `pip`; dependencias fijadas en `api/requirements.txt`. `api/` tiene su propio `.gitignore`.
