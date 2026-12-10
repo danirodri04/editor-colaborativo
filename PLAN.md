@@ -35,6 +35,7 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 - Las páginas viven en `frontend/app` (el plan original decía `src/app`; esto reemplaza esa ruta).
 - `repaso/` es solo de ejercicios de JavaScript, no es parte del producto.
 - Próximo paso: reemplazar `app/page.tsx` por una página mínima escrita a mano, y crear el repo público del editor en GitHub.
+- Repo público publicado en github.com/danirodri04/editor-colaborativo.
 
 ## Registro de decisiones
 
