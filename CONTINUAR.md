@@ -59,4 +59,4 @@ PostgreSQL hay que instalarlo y crear el usuario y la base de nuevo (ver paso 4.
 
 Decile: "Leé `CONTINUAR.md` y `PLAN.md` y seguimos con el paso 4.3".
 
-Las contraseñas de `postgres` y `editor_app` **no** están en el repo. En el paso 4.3 la de `editor_app` va en `api/.env`, que no se sube a GitHub.
+Las contraseñas de `postgres` y `editor_app` **no** están en el repo. La de `editor_app` va en `api/.env` (ya creado, ignorado por Git); la plantilla sin contraseña es `api/.env.example`.
