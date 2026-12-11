@@ -36,14 +36,15 @@ con cursores de otros usuarios y sin conflictos de edición.
 - Servidor de sincronización Hocuspocus en `sync/` (puerto 1234).
 - Todavía no hay guardado: si se cierran todas las pestañas, el texto se pierde.
 - Pendiente: color distinto por usuario (hoy es fijo) y nombre de documento fijo ("documento-de-prueba").
-- Etapa 4 (persistencia): en curso. Paso actual: 4.3.
-- API en `api/`: Python 3.14.11 con `.venv`, FastAPI 0.167.0 y `GET /health` funcionando en el puerto 8000.
+- Etapa 4 (persistencia): en curso. Paso actual: 4.4.
+- API en `api/`: Python 3.14.11 con `.venv`, FastAPI 0.167.0, puerto 8000. Lee `DATABASE_URL` de `api/.env` (`config.py`),
+se conecta con psycopg (`database.py`), crea la tabla `documents` al arrancar y `GET /health` chequea la base.
 - PostgreSQL 19.0 instalado en Windows (servicio `postgresql-x64-19`, puerto 5432). Usuario `editor_app`, dueño de la base `editor`.
 
 ### Etapa 4: pasos
 1. [x] Instalar PostgreSQL, crear el usuario `editor_app` y la base `editor`, y conectarse con `psql`.
 2. [x] Instalar Python, crear `api/` con entorno virtual y un FastAPI mínimo con `GET /health`.
-3. [ ] Conectar FastAPI a PostgreSQL (variables de entorno) y crear la tabla `documents`.
+3. [x] Conectar FastAPI a PostgreSQL (variables de entorno) y crear la tabla `documents`.
 4. [ ] Endpoints `GET` y `PUT /documents/{name}` que leen y guardan el estado binario de Yjs.
 5. [ ] En `sync/`, agregar `@hocuspocus/extension-database` con `fetch` y `store` que llaman a la API.
 6. [ ] Prueba completa: escribir, cerrar todas las pestañas, reiniciar los servidores y ver que el texto vuelve.
@@ -61,3 +62,5 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-10: Se guarda el estado binario de Yjs (`bytea`), no el texto plano, para no perder el historial del CRDT.
 - 2026-12-10: PostgreSQL se instala directo en Windows (instalador oficial), no con Docker, para aprender con menos piezas. Docker queda para la etapa de deploy.
 - 2026-12-10: Python 3.14 (no 3.15, por compatibilidad de librerías) con `venv` + `pip`; dependencias fijadas en `api/requirements.txt`. `api/` tiene su propio `.gitignore`.
+- 2026-12-11: Driver `psycopg[binary]` 3.3.10 (sincrónico, una conexión por pedido; pool más adelante) y `pydantic-settings` 2.16.4 para leer `.env`.
+- 2026-12-11: Tabla `documents(name TEXT PK, content BYTEA, updated_at TIMESTAMPTZ)`, creada con `CREATE TABLE IF NOT EXISTS` en el `lifespan` de FastAPI. Sin herramienta de migraciones por ahora.

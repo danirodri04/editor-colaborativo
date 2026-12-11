@@ -8,8 +8,8 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
 - Etapa 4 (guardar documentos): en curso.
   - [x] 4.1 PostgreSQL 19 instalado, usuario `editor_app` y base `editor` creados.
   - [x] 4.2 Python 3.14 + FastAPI 0.167.0 en `api/`, con `GET /health` funcionando.
-  - [ ] **4.3 (siguiente):** conectar FastAPI a PostgreSQL con variables de entorno y crear la tabla `documents`.
-  - [ ] 4.4 Endpoints `GET` y `PUT /documents/{name}`.
+  - [x] 4.3 FastAPI conectado a PostgreSQL (`config.py`, `database.py`) y tabla `documents` creada.
+  - [ ] **4.4 (siguiente):** endpoints `GET` y `PUT /documents/{name}`.
   - [ ] 4.5 Conectar Hocuspocus (`sync/`) con la API usando `@hocuspocus/extension-database`.
   - [ ] 4.6 Prueba completa: cerrar todo, reiniciar y ver que el texto vuelve.
   - [ ] 4.7 Revisión, `.env.example`, notas y commit.
