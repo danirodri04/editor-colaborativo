@@ -1,6 +1,6 @@
 "use client";
 
-import { RiWifiOffLine } from "@remixicon/react";
+import { RiLockLine, RiWifiOffLine } from "@remixicon/react";
 import { useEffect, useState } from "react";
 
 import { displayNameFor } from "../lib/auth";
@@ -70,6 +70,19 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
               <p>
                 Sin conexión: tus cambios se van a enviar cuando vuelva la conexión. No cierres la
                 pestaña
+              </p>
+            </div>
+          )}
+          {connectionState === "denied" && (
+            // Igual que sin conexión: los cambios no se están guardando, hay que avisar ya.
+            <div
+              role="alert"
+              className="flex shrink-0 items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground"
+            >
+              <RiLockLine className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+              <p>
+                Sin permiso: no se pudo verificar tu acceso a este documento y tus cambios no se
+                están guardando. Se vuelve a intentar solo; si sigue, recargá la página.
               </p>
             </div>
           )}

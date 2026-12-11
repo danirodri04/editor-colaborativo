@@ -48,6 +48,27 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
+// Token corto para conectarse al servidor de sync (paso 5.5). La API lo emite para el usuario
+// con sesión o para un invitado. Si falla, el provider avisa "sin permiso" y se reintenta.
+const TOKEN_FORMAT = /^[\w-]+\.[\w-]+\.[\w-]+$/; // tres partes en base64url (JWT)
+
+export function parseWsTokenResponse(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
+  const token = (data as { token?: unknown }).token;
+  if (typeof token !== "string" || token.length > 2048 || !TOKEN_FORMAT.test(token)) return null;
+  return token;
+}
+
+export async function fetchWsToken(documentName: string): Promise<string> {
+  const response = await fetch(`/api/auth/ws-token?doc=${encodeURIComponent(documentName)}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`No se pudo obtener el token: HTTP ${response.status}`);
+  const token = parseWsTokenResponse(await response.json());
+  if (!token) throw new Error("Respuesta de token inválida");
+  return token;
+}
+
 export async function logoutRequest(): Promise<void> {
   // POST (no un link): un cambio de estado nunca va por GET.
   const response = await fetch("/api/auth/logout", { method: "POST" });

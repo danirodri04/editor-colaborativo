@@ -1,6 +1,7 @@
 import {
   RiCheckLine,
   RiLoader4Line,
+  RiLockLine,
   RiUploadCloud2Line,
   RiWifiOffLine,
   type RemixiconComponentType,
@@ -14,6 +15,7 @@ const ICONS: Record<ConnectionState, RemixiconComponentType> = {
   saving: RiUploadCloud2Line,
   saved: RiCheckLine,
   offline: RiWifiOffLine,
+  denied: RiLockLine,
 };
 
 type ConnectionIndicatorProps = {
@@ -32,7 +34,7 @@ export default function ConnectionIndicator({ state }: ConnectionIndicatorProps)
       title={label}
       className={cn(
         "flex items-center gap-1 rounded-full px-2 py-1 text-xs",
-        state === "offline"
+        state === "offline" || state === "denied"
           ? "bg-destructive/10 font-medium text-foreground [&>svg]:text-destructive"
           : "text-muted-foreground",
       )}

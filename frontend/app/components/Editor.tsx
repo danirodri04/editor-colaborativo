@@ -4,7 +4,9 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import * as Y from "yjs";
 
+import { fetchWsToken } from "../lib/auth";
 import {
+  AUTH_RETRY_DELAYS_MS,
   type ConnectionEvent,
   type ConnectionTracker,
   initialConnection,
@@ -70,12 +72,35 @@ export default function Editor({
     }
     reportConnection(connection);
 
+    // Reintentos si el sync rechaza el token (paso 5.5).
+    let authRetries = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    function retryAuthentication() {
+      const delay = AUTH_RETRY_DELAYS_MS[authRetries];
+      if (delay === undefined) return; // ya se reintentó lo suficiente
+      authRetries += 1;
+      retryTimer = setTimeout(() => void provider.authenticate(), delay);
+    }
+
     const ydoc = new Y.Doc();
     const provider = new HocuspocusProvider({
       url: "ws://127.0.0.1:1234",
       name: documentName,
       document: ydoc,
-      onStatus: ({ status }) => updateConnection({ type: "status", status }),
+      // Se llama en cada conexión y reconexión: siempre un token nuevo (dura 1 minuto).
+      token: () => fetchWsToken(documentName),
+      onAuthenticated: () => {
+        authRetries = 0;
+        updateConnection({ type: "authenticated" });
+      },
+      onAuthenticationFailed: () => {
+        updateConnection({ type: "denied" });
+        retryAuthentication();
+      },
+      onStatus: ({ status }) => {
+        if (status === "connected") authRetries = 0; // conexión nueva: reintentos nuevos
+        updateConnection({ type: "status", status });
+      },
       onSynced: () => updateConnection({ type: "synced" }),
       onUnsyncedChanges: ({ number }) => updateConnection({ type: "unsynced", count: number }),
     });
@@ -117,6 +142,7 @@ export default function Editor({
     setSession({ ydoc, provider, getUser: () => identityRef.current ?? identity });
 
     return () => {
+      clearTimeout(retryTimer);
       awareness?.off("change", handleAwarenessChange);
       awarenessRef.current = null;
       setSession(null);

@@ -1,12 +1,17 @@
 import { Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 
+import { signingKey, verifyWsToken } from "./auth.js";
+
 const API_URL = process.env.API_URL;
 const API_SECRET = process.env.API_SECRET;
 
 if (!API_URL || !API_SECRET) {
   throw new Error("Faltan API_URL o API_SECRET. Revisá sync/.env (ver sync/.env.example).");
 }
+
+// Clave para verificar los tokens de conexión (derivada de API_SECRET, igual que en la API).
+const TOKEN_KEY = signingKey(API_SECRET);
 
 // Si la API no responde en este tiempo, el pedido se cancela con un error.
 const REQUEST_TIMEOUT_MS = 5000;
@@ -50,9 +55,23 @@ async function saveDocument({ documentName, state }) {
   }
 }
 
+// Hocuspocus la llama al abrir cada conexión a un documento. Si lanza un error, rechaza la
+// conexión (el navegador recibe "sin permiso"). Lo que devuelve queda como contexto.
+async function authenticate({ token, documentName }) {
+  try {
+    const identity = await verifyWsToken(token, { documentName, key: TOKEN_KEY });
+    return { identity };
+  } catch (error) {
+    // Se registra el motivo, nunca el token.
+    console.warn(`Conexión rechazada a "${documentName}": ${error.code ?? error.message}`);
+    throw new Error("Sin permiso");
+  }
+}
+
 const server = new Server({
   address: "127.0.0.1", // Solo conexiones desde esta misma computadora (se revisa en el deploy).
   port: 1234,
+  onAuthenticate: authenticate,
   extensions: [
     new Database({
       fetch: loadDocument,
