@@ -50,7 +50,7 @@ type DocumentEditorProps = {
 
 // El editor de texto enriquecido (Tiptap), conectado al documento compartido.
 export default function DocumentEditor({ session }: DocumentEditorProps) {
-  const { ydoc, provider, user } = session;
+  const { ydoc, provider, getUser } = session;
 
   const editor = useEditor(
     {
@@ -68,11 +68,16 @@ export default function DocumentEditor({ session }: DocumentEditorProps) {
         Collaboration.configure({ document: ydoc }),
         CollaborationCaret.configure({
           provider,
-          user,
+          user: getUser(),
           render: renderCaret,
           selectionRender: renderSelection,
         }),
       ],
+      // CollaborationCaret escribe su `user` en awareness al montarse. Si el nombre o el color
+      // cambiaron mientras tanto, se vuelve a poner la identidad actual.
+      onCreate: ({ editor }) => {
+        editor.commands.updateUser(getUser());
+      },
       editorProps: {
         attributes: {
           id: CONTENT_ID,
