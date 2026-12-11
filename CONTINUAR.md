@@ -9,8 +9,8 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 4.1 PostgreSQL 19 instalado, usuario `editor_app` y base `editor` creados.
   - [x] 4.2 Python 3.14 + FastAPI 0.167.0 en `api/`, con `GET /health` funcionando.
   - [x] 4.3 FastAPI conectado a PostgreSQL (`config.py`, `database.py`) y tabla `documents` creada.
-  - [ ] **4.4 (siguiente):** endpoints `GET` y `PUT /documents/{name}`.
-  - [ ] 4.5 Conectar Hocuspocus (`sync/`) con la API usando `@hocuspocus/extension-database`.
+  - [x] 4.4 Endpoints `GET` y `PUT /documents/{name}` (bytes crudos, upsert).
+  - [ ] **4.5 (siguiente):** conectar Hocuspocus (`sync/`) con la API usando `@hocuspocus/extension-database`, con clave secreta compartida.
   - [ ] 4.6 Prueba completa: cerrar todo, reiniciar y ver que el texto vuelve.
   - [ ] 4.7 Revisión, `.env.example`, notas y commit.
 
@@ -57,6 +57,7 @@ PostgreSQL hay que instalarlo y crear el usuario y la base de nuevo (ver paso 4.
 
 ## Para retomar con Claude
 
-Decile: "Leé `CONTINUAR.md` y `PLAN.md` y seguimos con el paso 4.3".
+Decile: "Leé `CONTINUAR.md` y `PLAN.md` y seguimos con el paso siguiente".
+Claude escribe el código y corre las pruebas, explicando todo. `APRENDIZAJE.md` (solo local) tiene los conceptos para estudiar.
 
 Las contraseñas de `postgres` y `editor_app` **no** están en el repo. La de `editor_app` va en `api/.env` (ya creado, ignorado por Git); la plantilla sin contraseña es `api/.env.example`.

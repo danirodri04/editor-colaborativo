@@ -36,7 +36,8 @@ con cursores de otros usuarios y sin conflictos de edición.
 - Servidor de sincronización Hocuspocus en `sync/` (puerto 1234).
 - Todavía no hay guardado: si se cierran todas las pestañas, el texto se pierde.
 - Pendiente: color distinto por usuario (hoy es fijo) y nombre de documento fijo ("documento-de-prueba").
-- Etapa 4 (persistencia): en curso. Paso actual: 4.4.
+- Etapa 4 (persistencia): en curso. Paso actual: 4.5.
+- Endpoints `GET /documents/{name}` (200 bytes / 404) y `PUT /documents/{name}` (204 / 400 si vacío) funcionando, probados con bytes y con un documento Yjs real.
 - API en `api/`: Python 3.14.11 con `.venv`, FastAPI 0.167.0, puerto 8000. Lee `DATABASE_URL` de `api/.env` (`config.py`),
 se conecta con psycopg (`database.py`), crea la tabla `documents` al arrancar y `GET /health` chequea la base.
 - PostgreSQL 19.0 instalado en Windows (servicio `postgresql-x64-19`, puerto 5432). Usuario `editor_app`, dueño de la base `editor`.
@@ -45,10 +46,11 @@ se conecta con psycopg (`database.py`), crea la tabla `documents` al arrancar y 
 1. [x] Instalar PostgreSQL, crear el usuario `editor_app` y la base `editor`, y conectarse con `psql`.
 2. [x] Instalar Python, crear `api/` con entorno virtual y un FastAPI mínimo con `GET /health`.
 3. [x] Conectar FastAPI a PostgreSQL (variables de entorno) y crear la tabla `documents`.
-4. [ ] Endpoints `GET` y `PUT /documents/{name}` que leen y guardan el estado binario de Yjs.
+4. [x] Endpoints `GET` y `PUT /documents/{name}` que leen y guardan el estado binario de Yjs.
 5. [ ] En `sync/`, agregar `@hocuspocus/extension-database` con `fetch` y `store` que llaman a la API.
+   Incluye proteger la API con una clave secreta compartida (header) entre sync y API, y codificar el nombre del documento en la URL (`encodeURIComponent`).
 6. [ ] Prueba completa: escribir, cerrar todas las pestañas, reiniciar los servidores y ver que el texto vuelve.
-7. [ ] Revisión, `.gitignore`/`.env.example`, notas y commit.
+7. [ ] Revisión, sumar `ruff` (linter de Python) para `api/`, `.gitignore`/`.env.example`, notas y commit.
 
 ## Registro de decisiones
 
@@ -64,3 +66,6 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-10: Python 3.14 (no 3.15, por compatibilidad de librerías) con `venv` + `pip`; dependencias fijadas en `api/requirements.txt`. `api/` tiene su propio `.gitignore`.
 - 2026-12-11: Driver `psycopg[binary]` 3.3.10 (sincrónico, una conexión por pedido; pool más adelante) y `pydantic-settings` 2.16.4 para leer `.env`.
 - 2026-12-11: Tabla `documents(name TEXT PK, content BYTEA, updated_at TIMESTAMPTZ)`, creada con `CREATE TABLE IF NOT EXISTS` en el `lifespan` de FastAPI. Sin herramienta de migraciones por ahora.
+- 2026-12-11: Desde ahora Claude escribe el código y corre las pruebas; siempre explica qué, dónde y por qué (objetivo: aprender para entrevistas).
+- 2026-12-11: Los documentos viajan como bytes crudos (`application/octet-stream`), no JSON/base64. Guardado con upsert (`INSERT ... ON CONFLICT DO UPDATE`) y parámetros `%s` (evita inyección SQL). El `PUT` es `async` para leer el cuerpo y usa `run_in_threadpool` para no bloquear con psycopg sincrónico.
+- 2026-12-11: La API todavía no tiene autenticación; se agrega una clave compartida sync↔API en el paso 4.5.

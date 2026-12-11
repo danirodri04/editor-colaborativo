@@ -16,9 +16,10 @@
 - Actualizar "Estado actual" y "Registro de decisiones" en `PLAN.md`.
 
 ## Cómo trabajamos
-- El código lo escribo yo. No modifiques archivos de código salvo que te lo pida explícitamente.
-- Explicá qué hacer, dónde y por qué, con modelos de código fáciles de leer.
-- Cuando termine una tarea, revisá mi código y corré `npm run lint`.
+- Desde 2026-12-11: Claude escribe el código y corre las pruebas necesarias (antes lo escribía el usuario).
+- Siempre explicá qué se hace, dónde y por qué, con código fácil de leer: el objetivo es aprender y estar listo para entrevistas.
+- Al terminar cada paso, sumá los conceptos nuevos a `APRENDIZAJE.md` (archivo local de estudio, no se sube a GitHub).
+- Revisá el código y corré los linters: `npm run lint` en `frontend/` (y `ruff` en `api/` cuando esté instalado).
 - Podés actualizar `PLAN.md` y `CLAUDE.md` sin pedir permiso.
 - No hagas commit ni push sin que te lo pida.
 
