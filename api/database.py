@@ -43,6 +43,12 @@ def create_tables() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)")
 
 
+def list_document_names() -> list[str]:
+    with get_connection() as conn:
+        rows = conn.execute("SELECT name FROM documents ORDER BY name").fetchall()
+    return [row[0] for row in rows]
+
+
 def get_document(name: str) -> bytes | None:
     with get_connection() as conn:
         row = conn.execute(

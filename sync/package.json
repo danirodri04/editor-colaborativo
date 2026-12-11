@@ -5,12 +5,14 @@
   "main": "index.js",
   "scripts": {
     "start": "node --env-file=.env index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test",
+    "convert": "node --env-file=.env scripts/convert-documents.js"
   },
   "keywords": [],
   "type": "module",
   "dependencies": {
     "@hocuspocus/extension-database": "^4.10.0",
-    "@hocuspocus/server": "^4.10.0"
+    "@hocuspocus/server": "^4.10.0",
+    "yjs": "^13.6.33"
   }
 }

@@ -4,7 +4,13 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 import auth
-from database import create_tables, get_connection, get_document, save_document
+from database import (
+    create_tables,
+    get_connection,
+    get_document,
+    list_document_names,
+    save_document,
+)
 from security import verify_api_secret
 from sessions import delete_expired_sessions
 
@@ -25,6 +31,12 @@ def health():
     with get_connection() as conn:
         conn.execute("SELECT 1")
     return {"status": "ok", "database": "ok"}
+
+
+# Lista de nombres (para scripts de mantenimiento, como la conversión del 5.8). Protegida.
+@app.get("/documents", dependencies=[Depends(verify_api_secret)])
+def read_document_names() -> list[str]:
+    return list_document_names()
 
 
 @app.get("/documents/{name}", dependencies=[Depends(verify_api_secret)])
