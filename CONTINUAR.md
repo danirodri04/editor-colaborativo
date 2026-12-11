@@ -11,8 +11,8 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 4.3 FastAPI conectado a PostgreSQL (`config.py`, `database.py`) y tabla `documents` creada.
   - [x] 4.4 Endpoints `GET` y `PUT /documents/{name}` (bytes crudos, upsert).
   - [x] 4.5 Hocuspocus (`sync/`) conectado a la API con `@hocuspocus/extension-database` y clave secreta compartida.
-  - [ ] **4.6 (siguiente):** prueba completa en el navegador: escribir, cerrar todo, reiniciar y ver que el texto vuelve.
-  - [ ] 4.7 Revisión, `.env.example`, notas y commit.
+  - [x] 4.6 Prueba completa en el navegador: el texto sobrevive a cerrar pestañas y reiniciar servidores.
+  - [ ] **4.7 (siguiente):** revisión, sumar `ruff` a `api/`, notas y commit/push.
 
 ## Cómo va a funcionar el guardado
 
@@ -26,7 +26,7 @@ Navegador ──WebSocket──► Hocuspocus (sync/) ──HTTP──► FastAP
 
 ## Cómo levantar todo
 
-Cada uno en su propia terminal (PowerShell):
+Cada uno en su propia terminal (PowerShell). **Orden: primero la API, después el sync.**
 
 | Qué | Comando | Dirección |
 |---|---|---|
