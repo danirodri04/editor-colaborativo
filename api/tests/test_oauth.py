@@ -10,6 +10,7 @@ from oauth import (
     code_challenge_for,
     generate_code_verifier,
     generate_state,
+    is_expected_issuer,
     parse_github_profile,
     safe_next_path,
 )
@@ -108,3 +109,15 @@ def test_parse_profile_drops_optional_fields_that_look_wrong():
 def test_parse_profile_rejects_invalid_data(data):
     with pytest.raises(GitHubError):
         parse_github_profile(data)
+
+
+def test_issuer_must_be_github_when_present():
+    assert is_expected_issuer(None)  # GitHub no lo hace obligatorio
+    assert is_expected_issuer("https://github.com/login/oauth")
+    for bad in [
+        "https://evil.example/login/oauth",
+        "https://github.com/login/oauth/",
+        "",
+        "github",
+    ]:
+        assert not is_expected_issuer(bad), bad

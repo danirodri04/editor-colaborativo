@@ -1,4 +1,6 @@
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 
 import psycopg
@@ -22,12 +24,34 @@ from sessions import delete_expired_sessions
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
 
 
+logger = logging.getLogger(__name__)
+
+# Cada cuánto se borran las sesiones vencidas mientras la API está prendida.
+SESSION_CLEANUP_INTERVAL_SECONDS = 60 * 60
+
+
+async def clean_expired_sessions_forever(interval: float) -> None:
+    # Si una limpieza falla (por ejemplo, la base no responde), se registra y se sigue:
+    # la próxima vuelta lo intenta de nuevo. Las sesiones vencidas igual no sirven para entrar.
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await run_in_threadpool(delete_expired_sessions)
+        except Exception:
+            logger.exception("No se pudieron borrar las sesiones vencidas")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_tables()
     versions.create_versions_table()
     delete_expired_sessions()
+    cleanup = asyncio.create_task(clean_expired_sessions_forever(SESSION_CLEANUP_INTERVAL_SECONDS))
     yield
+    # Al apagar la API se corta la tarea de limpieza.
+    cleanup.cancel()
+    with suppress(asyncio.CancelledError):
+        await cleanup
 
 
 app = FastAPI(title="Editor colaborativo API", lifespan=lifespan)

@@ -278,3 +278,29 @@ def test_logout_from_another_origin_is_rejected(client, fake_github, origin):
 
 def test_logout_as_guest_is_harmless(client):
     assert logout(client).status_code == 204
+
+
+# --- Emisor (iss) en el callback, RFC 9207 (paso 5.7.2) ---
+
+
+def finish_login_with_iss(client: TestClient, iss: str):
+    params = {"code": "code-valido", "state": client.cookies["oauth_state"], "iss": iss}
+    return client.get("/auth/github/callback", params=params, follow_redirects=False)
+
+
+def test_callback_from_github_issuer_is_accepted(client, fake_github):
+    start_login(client)
+    response = finish_login_with_iss(client, "https://github.com/login/oauth")
+    assert response.headers["location"] == f"{settings.app_url}/doc/abc"
+    assert "exchange" in fake_github
+
+
+@pytest.mark.parametrize(
+    "iss", ["https://evil.example/login/oauth", "https://github.com/login/oauth/", ""]
+)
+def test_callback_from_another_issuer_is_rejected(client, fake_github, iss):
+    start_login(client)
+    response = finish_login_with_iss(client, iss)
+    assert response.headers["location"] == f"{settings.app_url}/?login=error"
+    # Ni siquiera se canjea el code: se corta antes de hablar con GitHub.
+    assert "exchange" not in fake_github

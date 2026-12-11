@@ -55,6 +55,19 @@ def code_challenge_for(code_verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
+# Emisor que GitHub manda en el callback (parámetro `iss`, RFC 9207).
+GITHUB_ISSUER = "https://github.com/login/oauth"
+
+
+def is_expected_issuer(iss: str | None) -> bool:
+    """RFC 9207: si el callback trae `iss`, tiene que ser GitHub.
+
+    Protege contra la "confusión de emisor" (una respuesta de otro servidor de login que se hace
+    pasar por GitHub). Si no viene se acepta: GitHub no publica metadatos que lo hagan obligatorio.
+    """
+    return iss is None or secrets.compare_digest(iss.encode(), GITHUB_ISSUER.encode())
+
+
 def safe_next_path(value: str | None) -> str:
     """Adónde volver después del login. Solo se aceptan rutas de nuestro sitio ("/doc/...");
     si no, cualquiera podría usar nuestro login para mandar gente a otra página (open redirect).

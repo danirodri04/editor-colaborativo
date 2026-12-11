@@ -126,6 +126,7 @@ def github_callback(
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
+    iss: str | None = None,
     oauth_state: Annotated[str | None, Cookie()] = None,
     oauth_verifier: Annotated[str | None, Cookie()] = None,
     oauth_next: Annotated[str | None, Cookie()] = None,
@@ -142,6 +143,9 @@ def github_callback(
 
     # error: el usuario tocó "Cancelar" en GitHub (access_denied) u otro problema de GitHub.
     if error or not code or not state or not oauth_state or not oauth_verifier:
+        return finish(failed_url)
+    if not oauth.is_expected_issuer(iss):
+        logger.warning("Login rechazado: el emisor (iss) no es GitHub")
         return finish(failed_url)
     # compare_digest: compara en tiempo constante (sin pistas por timing).
     if not secrets.compare_digest(state.encode(), oauth_state.encode()):
