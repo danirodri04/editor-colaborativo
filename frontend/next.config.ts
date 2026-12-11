@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
+// Dirección de la API (FastAPI). No es un secreto; en el deploy se cambia con la variable API_URL.
+const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
+
 const nextConfig: NextConfig = {
+  // El navegador habla con la API a través de Next (mismo origen: sin CORS y con cookies propias).
+  // Solo se expone /api/auth/*: el resto de la API (los documentos) no es accesible desde el navegador.
+  async rewrites() {
+    return [{ source: "/api/auth/:path*", destination: `${apiUrl}/auth/:path*` }];
+  },
   /* config options here */
   experimental: {
     agentFeedback: true,

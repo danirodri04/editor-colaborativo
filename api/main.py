@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+import auth
 from database import create_tables, get_connection, get_document, save_document
 from security import verify_api_secret
 
@@ -14,6 +15,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Editor colaborativo API", lifespan=lifespan)
+app.include_router(auth.router)
 
 
 @app.get("/health")
