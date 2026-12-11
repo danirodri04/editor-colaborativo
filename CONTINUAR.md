@@ -9,7 +9,7 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 5.1 Salas con links · [x] 5.2 Nombre y color · [x] 5.3 Interfaz shadcn/ui · [x] 5.4 Login con GitHub.
   - [x] 5.9 Estado de la conexión · [x] 5.8 Editor Tiptap · [x] 5.5 Permisos en el sync · [x] 5.6 Historial.
   - [x] 5.7.1 Encabezados de seguridad · [x] 5.7.2 `iss` y limpieza de sesiones · [ ] 5.7.3 revisión general.
-- Commits hechos localmente, **sin push** (el push lo decide el usuario).
+- Etapa 5 subida a GitHub por el usuario (2026-12-11). Desde acá, los commits nuevos quedan locales hasta que el usuario los suba.
 - Siguiente: etapa 6 (deploy, tests, README en inglés). Pendientes anotados para el deploy: límite de pedidos
   en `/auth/*` e `/history/*`, `connect-src` y `NEXT_PUBLIC_SYNC_URL` con la dirección real del sync (`wss://`).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
