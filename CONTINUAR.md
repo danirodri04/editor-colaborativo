@@ -10,8 +10,8 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 4.2 Python 3.14 + FastAPI 0.167.0 en `api/`, con `GET /health` funcionando.
   - [x] 4.3 FastAPI conectado a PostgreSQL (`config.py`, `database.py`) y tabla `documents` creada.
   - [x] 4.4 Endpoints `GET` y `PUT /documents/{name}` (bytes crudos, upsert).
-  - [ ] **4.5 (siguiente):** conectar Hocuspocus (`sync/`) con la API usando `@hocuspocus/extension-database`, con clave secreta compartida.
-  - [ ] 4.6 Prueba completa: cerrar todo, reiniciar y ver que el texto vuelve.
+  - [x] 4.5 Hocuspocus (`sync/`) conectado a la API con `@hocuspocus/extension-database` y clave secreta compartida.
+  - [ ] **4.6 (siguiente):** prueba completa en el navegador: escribir, cerrar todo, reiniciar y ver que el texto vuelve.
   - [ ] 4.7 Revisión, `.env.example`, notas y commit.
 
 ## Cómo va a funcionar el guardado
@@ -32,7 +32,7 @@ Cada uno en su propia terminal (PowerShell):
 |---|---|---|
 | PostgreSQL | Arranca solo con Windows (servicio `postgresql-x64-19`) | `localhost:5432` |
 | API | `cd api` → `.\.venv\Scripts\Activate.ps1` → `fastapi dev main.py` | http://127.0.0.1:8000 (docs en `/docs`) |
-| Sync | `cd sync` → `node index.js` | ws://127.0.0.1:1234 |
+| Sync | `cd sync` → `npm start` (no `node index.js`: no leería `.env`) | ws://127.0.0.1:1234 |
 | Frontend | `cd frontend` → `npm run dev` | http://localhost:3000 |
 
 Probar la base de datos: `psql -U editor_app -d editor -h localhost` (salir con `\q`).
@@ -48,11 +48,13 @@ cd ..\frontend; npm install
 ```
 
 PostgreSQL hay que instalarlo y crear el usuario y la base de nuevo (ver paso 4.1 en `PLAN.md`).
+Después copiar `api/.env.example` → `api/.env` y `sync/.env.example` → `sync/.env`, con la misma `API_SECRET` en los dos.
 
 ## Problemas que ya resolvimos
 
 - `psql: command not found`: la terminal no tomó el `Path` nuevo. Cerrar **todas** las ventanas de VS Code y abrir una terminal nueva.
 - Usar PowerShell (no Git Bash) para `psql`: en Git Bash se traba al pedir contraseña (o usar `winpty psql`).
+- `EADDRINUSE ... 1234` (o 8000): ya hay otro servidor usando ese puerto (por ejemplo uno viejo en otra terminal). Cerrarlo con `Ctrl+C` en su terminal.
 - `Activate.ps1` bloqueado: correr una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## Para retomar con Claude
@@ -61,3 +63,4 @@ Decile: "Leé `CONTINUAR.md` y `PLAN.md` y seguimos con el paso siguiente".
 Claude escribe el código y corre las pruebas, explicando todo. `APRENDIZAJE.md` (solo local) tiene los conceptos para estudiar.
 
 Las contraseñas de `postgres` y `editor_app` **no** están en el repo. La de `editor_app` va en `api/.env` (ya creado, ignorado por Git); la plantilla sin contraseña es `api/.env.example`.
+La clave `API_SECRET` está en `api/.env` y `sync/.env` (también ignorados).

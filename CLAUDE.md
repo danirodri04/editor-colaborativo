@@ -3,7 +3,7 @@
 ## Comandos
 - Frontend: `cd frontend && npm run dev` (http://localhost:3000)
 - Revisión de código: `cd frontend && npm run lint`
-- Servidor de sync: `cd sync && node index.js` (ws://127.0.0.1:1234)
+- Servidor de sync: `cd sync && npm start` (ws://127.0.0.1:1234). Lee `sync/.env`; con `node index.js` solo, falla por falta de variables.
 - API: `cd api; .\.venv\Scripts\Activate.ps1; fastapi dev main.py` (PowerShell) (http://127.0.0.1:8000, docs en /docs)
 
 ## Estructura
