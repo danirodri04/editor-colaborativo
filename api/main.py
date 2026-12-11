@@ -1,9 +1,13 @@
 from contextlib import asynccontextmanager
+from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+import psycopg
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 import auth
+import history
+import versions
 from database import (
     create_tables,
     get_connection,
@@ -14,16 +18,21 @@ from database import (
 from security import verify_api_secret
 from sessions import delete_expired_sessions
 
+# Límite de tamaño para una versión (un documento de texto real queda muy por debajo).
+MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_tables()
+    versions.create_versions_table()
     delete_expired_sessions()
     yield
 
 
 app = FastAPI(title="Editor colaborativo API", lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(history.router)
 
 
 @app.get("/health")
@@ -53,4 +62,31 @@ async def write_document(name: str, request: Request):
     if not content:
         raise HTTPException(status_code=400, detail="El cuerpo del pedido está vacío")
     await run_in_threadpool(save_document, name, content)
+    # Historial (5.6): como mucho una versión automática cada 10 minutos.
+    await run_in_threadpool(versions.save_auto_version_if_due, name, content)
     return Response(status_code=204)
+
+
+# Versión manual o "antes de restaurar" (5.6). La pide el sync, que tiene el contenido actual
+# del documento y sabe quién es el usuario por el token; por eso es una ruta interna.
+@app.post(
+    "/documents/{name}/versions",
+    status_code=201,
+    dependencies=[Depends(verify_api_secret)],
+)
+async def create_document_version(
+    name: str,
+    request: Request,
+    kind: Annotated[Literal["manual", "before_restore"], Query()],
+    author_id: Annotated[int, Query(gt=0)],
+) -> dict:
+    content = await request.body()
+    if not content:
+        raise HTTPException(status_code=400, detail="El cuerpo del pedido está vacío")
+    if len(content) > MAX_DOCUMENT_BYTES:
+        raise HTTPException(status_code=413, detail="Documento demasiado grande")
+    try:
+        version = await run_in_threadpool(versions.save_version, name, content, kind, author_id)
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=400, detail="Autor inexistente") from None
+    return {"id": version["id"], "created_at": version["created_at"].isoformat()}

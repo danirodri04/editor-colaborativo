@@ -7,7 +7,12 @@ const nextConfig: NextConfig = {
   // El navegador habla con la API a través de Next (mismo origen: sin CORS y con cookies propias).
   // Solo se expone /api/auth/*: el resto de la API (los documentos) no es accesible desde el navegador.
   async rewrites() {
-    return [{ source: "/api/auth/:path*", destination: `${apiUrl}/auth/:path*` }];
+    // Solo estas rutas de la API llegan desde el navegador (mismo origen, sin CORS).
+    // /documents/* queda afuera: es interna (sync ↔ API, con X-API-Secret).
+    return [
+      { source: "/api/auth/:path*", destination: `${apiUrl}/auth/:path*` },
+      { source: "/api/history/:path*", destination: `${apiUrl}/history/:path*` },
+    ];
   },
   /* config options here */
   experimental: {
