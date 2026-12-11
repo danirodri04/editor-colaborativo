@@ -18,6 +18,7 @@ import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import * as Y from "yjs";
 
 import {
+  type CollaboratorUser,
   type ConnectedUser,
   findFreeColorIfTaken,
   getLocalUser,
@@ -69,17 +70,25 @@ const documentHighlightStyle = HighlightStyle.define([
   { tag: tags.monospace, fontFamily: "var(--font-geist-mono), monospace", fontSize: "0.9em" },
 ]);
 
+type Awareness = NonNullable<HocuspocusProvider["awareness"]>;
+
 type EditorProps = {
   documentName: string;
+  // Nombre de GitHub si hay sesión; null = invitado (se usa el nombre de animal).
+  displayName?: string | null;
   onUsersChange?: (users: ConnectedUser[]) => void;
 };
 
-export default function Editor({ documentName, onUsersChange }: EditorProps) {
+export default function Editor({ documentName, displayName = null, onUsersChange }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Refs: el efecto de conexión y el que cambia el nombre comparten la conexión y mi identidad.
+  const awarenessRef = useRef<Awareness | null>(null);
+  const identityRef = useRef<CollaboratorUser | null>(null);
 
   // useEffectEvent: permite llamar a la versión más nueva de onUsersChange desde el efecto
   // sin que el efecto se vuelva a ejecutar (y reconecte) cada vez que cambia esa función.
   const reportUsers = useEffectEvent((users: ConnectedUser[]) => onUsersChange?.(users));
+  const readDisplayName = useEffectEvent(() => displayName);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -93,7 +102,9 @@ export default function Editor({ documentName, onUsersChange }: EditorProps) {
     });
     const ytext = ydoc.getText("codemirror");
     const awareness = provider.awareness;
-    const me = getLocalUser();
+    const local = getLocalUser();
+    identityRef.current = { ...local, name: readDisplayName() ?? local.name };
+    awarenessRef.current = awareness ?? null;
 
     // Se ejecuta cada vez que alguien entra, sale o cambia su nombre/color.
     function handleAwarenessChange() {
@@ -104,11 +115,13 @@ export default function Editor({ documentName, onUsersChange }: EditorProps) {
       if (freeColor) {
         // Mi color ya lo usa otra persona: tomo uno libre (solo para esta sesión).
         // Esto vuelve a disparar el evento, y ahí se actualiza la lista.
-        awareness.setLocalStateField("user", {
-          ...me,
+        const identity = identityRef.current ?? local;
+        identityRef.current = {
+          ...identity,
           color: freeColor,
           colorLight: withTransparency(freeColor),
-        });
+        };
+        awareness.setLocalStateField("user", identityRef.current);
         return;
       }
 
@@ -117,7 +130,7 @@ export default function Editor({ documentName, onUsersChange }: EditorProps) {
 
     if (awareness) {
       // Nombre y color de este navegador: los demás los ven en el cursor y en la barra.
-      awareness.setLocalStateField("user", me);
+      awareness.setLocalStateField("user", identityRef.current);
       awareness.on("change", handleAwarenessChange);
       handleAwarenessChange();
     }
@@ -145,11 +158,24 @@ export default function Editor({ documentName, onUsersChange }: EditorProps) {
 
     return () => {
       awareness?.off("change", handleAwarenessChange);
+      awarenessRef.current = null;
       view.destroy();
       provider.destroy();
       ydoc.destroy();
     };
   }, [documentName]);
+
+  // Si el nombre cambia (inicio o cierre de sesión), lo actualizo sin reconectar:
+  // los demás lo ven al instante en mi cursor y en la lista de conectados.
+  useEffect(() => {
+    const awareness = awarenessRef.current;
+    const identity = identityRef.current;
+    if (!awareness || !identity) return;
+    const name = displayName ?? getLocalUser().name;
+    if (name === identity.name) return;
+    identityRef.current = { ...identity, name };
+    awareness.setLocalStateField("user", identityRef.current);
+  }, [displayName]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

@@ -4,6 +4,7 @@ import { Geist_Mono, Montserrat } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 
+import { AuthProvider } from "./components/AuthProvider";
 import "./globals.css";
 
 // Montserrat para la interfaz (elegida en el preset) y Geist Mono para el texto del editor.
@@ -25,8 +26,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
-          <Toaster position="bottom-center" />
+          {/* Toaster dentro de AuthProvider: así ya existe cuando este muestra un aviso. */}
+          <AuthProvider>
+            {children}
+            <Toaster position="bottom-center" />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
