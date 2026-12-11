@@ -35,18 +35,19 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 con cursores de otros usuarios y sin conflictos de edición.
 - Servidor de sincronización Hocuspocus en `sync/` (puerto 1234).
 - Guardado funcionando: Hocuspocus carga y guarda cada documento a través de la API (probado reiniciando sync).
-- Pendiente: color distinto por usuario (hoy es fijo).
 - Observado: tras reinicios llegan ráfagas de `GET` repetidos (reconexiones del provider y/o Strict Mode de React en desarrollo). No es un bucle ni rompe nada; revisar en etapa 5.
 - API y sync escuchan solo en `127.0.0.1` (no accesibles desde otros dispositivos de la red hasta el deploy).
 - Orden de arranque recomendado: API → sync (si sync arranca primero, falla la carga hasta que la API esté lista).
 - Etapa 4 (persistencia): hecha.
-- Etapa 5 (interfaz y extras): en curso. Paso actual: 5.2.
+- Etapa 5 (interfaz y extras): en curso. Paso actual: 5.3.
+- Nombre y color por usuario funcionando (5.2): verificado con dos clientes simulados y observando las 3 ventanas reales del usuario (cada una con identidad propia).
 - Salas con links funcionando: inicio con "Crear documento nuevo", cada documento en `/doc/[id]`; probado por el usuario en el navegador (mismo link sincroniza, documento nuevo arranca vacío, el anterior conserva su texto).
 
 ### Etapa 5: pasos
 1. [x] Salas con links: inicio con botón "Crear documento nuevo" (`crypto.randomUUID()`), ruta `/doc/[id]`, el editor usa el `id` como nombre del documento.
-2. [ ] Nombre y color distinto por usuario (awareness).
-3. [ ] Interfaz con shadcn/ui: barra superior, botón "Copiar link".
+2. [x] Nombre y color distinto por usuario (awareness).
+3. [ ] Interfaz con shadcn/ui: barra superior, botón "Copiar link", lista de quién está conectado.
+   Incluye evitar colores repetidos entre los conectados a un mismo documento (en la prueba del 5.2, 2 de 3 usuarios salieron naranja).
 4. [ ] Login (decidir enfoque).
 5. [ ] Permisos: el sync verifica quién se conecta.
 6. [ ] Historial de versiones.
@@ -93,3 +94,4 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-11: Salas: el id del documento es un UUID generado en el navegador (`crypto.randomUUID()`) y va en la URL `/doc/[id]`. La página valida el id (letras, números y guiones, hasta 64) y responde 404 si no cumple. `crypto.randomUUID()` requiere contexto seguro (localhost o HTTPS).
 - 2026-12-11: El frontend tiene `cacheComponents: true` (Next 16): leer `params` fuera de `<Suspense>` da el error "runtime data during prerendering". Solución recomendada por la doc: la página es una cáscara estática y un componente hijo (`DocumentEditor`) hace `await params` dentro de `<Suspense>`. No usar `export const instant = false` solo para silenciar el error. Efecto: un id inválido muestra la página 404 de Next pero con código HTTP 200 (por el streaming); aceptable porque estas páginas no se indexan.
 - 2026-12-11: Al probar páginas de Next, revisar también el registro del servidor de desarrollo: algunos errores no cambian el código HTTP.
+- 2026-12-11: Identidad sin login (`frontend/app/lib/user.ts`): nombre (animal + número) y color de una paleta de 8, elegidos al azar la primera vez y guardados en `localStorage`. Lo leído se valida (formato de color, largo del nombre); si falta, está roto o `localStorage` está bloqueado, se genera uno nuevo. Pestañas del mismo navegador comparten identidad. Se reemplazará/complementará con el login (5.4).

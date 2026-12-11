@@ -14,7 +14,7 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 4.6 Prueba completa en el navegador: el texto sobrevive a cerrar pestañas y reiniciar servidores.
   - [x] 4.7 Revisión (ruff, ESLint, sync solo en `127.0.0.1`) y push.
 - **Etapa 4 terminada.**
-- Etapa 5 (en curso), pasos en `PLAN.md`. 5.1 salas con links: hecho. Paso actual: **5.2 nombre y color distinto por usuario**.
+- Etapa 5 (en curso), pasos en `PLAN.md`. 5.1 salas con links y 5.2 nombre y color por usuario: hechos. Paso actual: **5.3 interfaz con shadcn/ui**.
 - Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
 ## Cómo va a funcionar el guardado
