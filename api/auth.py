@@ -10,6 +10,7 @@ Flujo:
                            crea la sesión (cookie) y vuelve a la página donde estaba.
 4. /auth/me              → dice quién soy (o invitado).
 5. /auth/logout (POST)   → borra la sesión de la base y la cookie.
+6. /auth/ws-token        → token corto para conectarse al sync (usuario o invitado).
 """
 
 import logging
@@ -21,6 +22,7 @@ from fastapi import APIRouter, Cookie, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
 import oauth
+import ws_tokens
 from config import settings
 from sessions import SESSION_DURATION, create_session, delete_session, get_session_user
 from users import upsert_github_user
@@ -83,6 +85,21 @@ def read_current_user(response: Response, session: Annotated[str | None, Cookie(
         "authenticated": True,
         "user": {"login": user.login, "name": user.name, "avatar_url": user.avatar_url},
     }
+
+
+@router.get("/ws-token")
+def read_ws_token(
+    response: Response,
+    doc: Annotated[str, Query(max_length=64)],
+    session: Annotated[str | None, Cookie()] = None,
+) -> dict:
+    no_store(response)
+    if not ws_tokens.is_valid_document_name(doc):
+        raise HTTPException(status_code=400, detail="Nombre de documento inválido")
+    # Sin sesión (o con una vencida) el token es de invitado: puede editar igual.
+    user = get_session_user(session)
+    token = ws_tokens.create_ws_token(api_secret=settings.api_secret, document_name=doc, user=user)
+    return {"token": token}
 
 
 @router.get("/github/login")
