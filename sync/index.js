@@ -51,6 +51,7 @@ async function saveDocument({ documentName, state }) {
 }
 
 const server = new Server({
+  address: "127.0.0.1", // Solo conexiones desde esta misma computadora (se revisa en el deploy).
   port: 1234,
   extensions: [
     new Database({
