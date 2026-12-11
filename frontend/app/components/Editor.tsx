@@ -18,6 +18,12 @@ import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import * as Y from "yjs";
 
 import {
+  type ConnectionEvent,
+  type ConnectionTracker,
+  initialConnection,
+  trackConnection,
+} from "../lib/connection";
+import {
   type CollaboratorUser,
   type ConnectedUser,
   findFreeColorIfTaken,
@@ -77,9 +83,15 @@ type EditorProps = {
   // Nombre de GitHub si hay sesión; null = invitado (se usa el nombre de animal).
   displayName?: string | null;
   onUsersChange?: (users: ConnectedUser[]) => void;
+  onConnectionChange?: (connection: ConnectionTracker) => void;
 };
 
-export default function Editor({ documentName, displayName = null, onUsersChange }: EditorProps) {
+export default function Editor({
+  documentName,
+  displayName = null,
+  onUsersChange,
+  onConnectionChange,
+}: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Refs: el efecto de conexión y el que cambia el nombre comparten la conexión y mi identidad.
   const awarenessRef = useRef<Awareness | null>(null);
@@ -89,16 +101,30 @@ export default function Editor({ documentName, displayName = null, onUsersChange
   // sin que el efecto se vuelva a ejecutar (y reconecte) cada vez que cambia esa función.
   const reportUsers = useEffectEvent((users: ConnectedUser[]) => onUsersChange?.(users));
   const readDisplayName = useEffectEvent(() => displayName);
+  const reportConnection = useEffectEvent((connection: ConnectionTracker) =>
+    onConnectionChange?.(connection),
+  );
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+
+    // Estado de la conexión: cada evento del provider actualiza el "tracker" y avisa afuera.
+    let connection = initialConnection;
+    function updateConnection(event: ConnectionEvent) {
+      connection = trackConnection(connection, event);
+      reportConnection(connection);
+    }
+    reportConnection(connection);
 
     const ydoc = new Y.Doc();
     const provider = new HocuspocusProvider({
       url: "ws://127.0.0.1:1234",
       name: documentName,
       document: ydoc,
+      onStatus: ({ status }) => updateConnection({ type: "status", status }),
+      onSynced: () => updateConnection({ type: "synced" }),
+      onUnsyncedChanges: ({ number }) => updateConnection({ type: "unsynced", count: number }),
     });
     const ytext = ydoc.getText("codemirror");
     const awareness = provider.awareness;
