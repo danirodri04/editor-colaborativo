@@ -16,3 +16,26 @@ def create_tables() -> None:
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
         """)
+
+
+def get_document(name: str) -> bytes | None:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT content FROM documents WHERE name = %s",
+            (name,),
+        ).fetchone()
+    return row[0] if row else None
+
+
+def save_document(name: str, content: bytes) -> None:
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO documents (name, content)
+            VALUES (%s, %s)
+            ON CONFLICT (name) DO UPDATE
+                SET content = EXCLUDED.content,
+                    updated_at = now()
+            """,
+            (name, content),
+        )

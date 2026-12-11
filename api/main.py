@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 
-from database import create_tables, get_connection
+from database import create_tables, get_connection, get_document, save_document
 
 
 @asynccontextmanager
@@ -19,3 +20,20 @@ def health():
     with get_connection() as conn:
         conn.execute("SELECT 1")
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/documents/{name}")
+def read_document(name: str):
+    content = get_document(name)
+    if content is None:
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    return Response(content=content, media_type="application/octet-stream")
+
+
+@app.put("/documents/{name}", status_code=204)
+async def write_document(name: str, request: Request):
+    content = await request.body()
+    if not content:
+        raise HTTPException(status_code=400, detail="El cuerpo del pedido está vacío")
+    await run_in_threadpool(save_document, name, content)
+    return Response(status_code=204)
