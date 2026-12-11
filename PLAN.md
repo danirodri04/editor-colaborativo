@@ -39,7 +39,7 @@ con cursores de otros usuarios y sin conflictos de edición.
 - API y sync escuchan solo en `127.0.0.1` (no accesibles desde otros dispositivos de la red hasta el deploy).
 - Orden de arranque recomendado: API → sync (si sync arranca primero, falla la carga hasta que la API esté lista).
 - Etapa 4 (persistencia): hecha.
-- Etapa 5 (interfaz y extras): en curso. Paso 5.3 hecho. Editor tipo documento con CodeMirror + Markdown commiteado (versión intermedia). En curso: 5.4 (login). 5.4.1 y 5.4.2 hechos. Siguiente: 5.4.3 (el usuario crea la OAuth App).
+- Etapa 5 (interfaz y extras): en curso. Paso 5.3 hecho. Editor tipo documento con CodeMirror + Markdown commiteado (versión intermedia). En curso: 5.4 (login). 5.4.1 a 5.4.3 hechos (OAuth App local creada, callback `http://localhost:3000/api/auth/github/callback`). Siguiente: 5.4.4.
 - Orden acordado: 1) terminar el 5.4 (login); 2) 5.8 con Tiptap + barra de herramientas + conversión de los documentos existentes; 3) 5.5, 5.6 y 5.7.
 - Interfaz con shadcn/ui (preset del usuario `b6Fl8geGo`: estilo maia, base stone, acento ámbar, Montserrat, Remix Icon): barra superior con usuarios conectados, "Copiar link" (toast con sonner) y modo claro/oscuro (next-themes). Editor con tema propio que usa las variables de color.
 - Nombre y color por usuario funcionando (5.2): verificado con dos clientes simulados y observando las 3 ventanas reales del usuario (cada una con identidad propia).
@@ -53,7 +53,7 @@ con cursores de otros usuarios y sin conflictos de edición.
 4. [ ] Login con GitHub (OAuth) + modo invitado. Enfoque decidido (ver registro de decisiones).
    1. [x] Puente frontend → API: rewrite de Next solo para `/api/auth/*` → `http://127.0.0.1:8000/auth/*` (mismo origen, sin CORS). `GET /auth/me` responde "invitado" por ahora.
    2. [x] Tablas `users` y `sessions` (`CREATE TABLE IF NOT EXISTS`; `documents` no se toca) y funciones de sesión (token aleatorio, guardado como hash SHA-256, vencimiento) con pruebas (pytest).
-   3. [ ] El usuario crea la OAuth App en GitHub y carga `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` en `api/.env` (Claude agrega las variables vacías a `.env.example`).
+   3. [x] El usuario crea la OAuth App en GitHub y carga `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` en `api/.env` (Claude agrega las variables vacías a `.env.example`).
    4. [ ] Flujo OAuth en la API: `/auth/github/login` (state + PKCE S256), `/auth/github/callback` (verifica state, canjea el code, lee el perfil, guarda usuario, crea sesión y cookie), `POST /auth/logout`.
    5. [ ] Frontend: "Ingresar con GitHub" o avatar + "Salir" en la barra. Con sesión, el nombre de GitHub reemplaza al animal en cursores y lista de conectados. El invitado sigue igual.
    6. [ ] Pruebas y revisión: login, logout, sesión vencida, cookie alterada, invitado; ruff, lint, notas y PLAN.
