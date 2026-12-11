@@ -246,3 +246,11 @@
     user-select: none;
   }
 }
+
+/* Vista previa del historial: misma hoja, más compacta. */
+@layer components {
+  .document-content.document-preview {
+    padding: 1rem 1.25rem;
+    font-size: 0.9rem;
+  }
+}

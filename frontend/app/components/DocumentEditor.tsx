@@ -9,6 +9,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { isHexColor, readableTextColor, withTransparency } from "../lib/user";
 import type { CollaborationSession } from "./Editor";
 import EditorToolbar from "./EditorToolbar";
+import HistoryPanel from "./HistoryPanel";
 
 const CONTENT_ID = "document-content";
 const FALLBACK_COLOR = "#6b7280"; // gris, por si otro cliente manda un color inválido
@@ -50,7 +51,7 @@ type DocumentEditorProps = {
 
 // El editor de texto enriquecido (Tiptap), conectado al documento compartido.
 export default function DocumentEditor({ session }: DocumentEditorProps) {
-  const { ydoc, provider, getUser } = session;
+  const { documentName, ydoc, provider, getUser } = session;
 
   const editor = useEditor(
     {
@@ -91,7 +92,12 @@ export default function DocumentEditor({ session }: DocumentEditorProps) {
 
   return (
     <div className="flex h-full flex-col">
-      {editor && <EditorToolbar editor={editor} controls={CONTENT_ID} />}
+      {editor && (
+        <div className="flex shrink-0 items-center border-b">
+          <EditorToolbar editor={editor} controls={CONTENT_ID} />
+          <HistoryPanel documentName={documentName} provider={provider} editor={editor} />
+        </div>
+      )}
       <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto" />
     </div>
   );

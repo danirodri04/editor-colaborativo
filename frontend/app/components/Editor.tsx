@@ -27,6 +27,7 @@ type Awareness = NonNullable<HocuspocusProvider["awareness"]>;
 
 // Lo que necesita el editor de texto: el documento compartido, la conexión y quién soy.
 export type CollaborationSession = {
+  documentName: string;
   ydoc: Y.Doc;
   provider: HocuspocusProvider;
   // Función (no valor): el nombre y el color pueden cambiar después de conectar
@@ -139,7 +140,7 @@ export default function Editor({
     }
 
     // El editor de texto se crea recién cuando existen el documento y la conexión.
-    setSession({ ydoc, provider, getUser: () => identityRef.current ?? identity });
+    setSession({ documentName, ydoc, provider, getUser: () => identityRef.current ?? identity });
 
     return () => {
       clearTimeout(retryTimer);

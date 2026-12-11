@@ -78,7 +78,7 @@ export default function EditorToolbar({ editor, controls }: EditorToolbarProps) 
         aria-label="Formato del texto"
         aria-controls={controls}
         onKeyDown={handleHomeEnd}
-        className="flex shrink-0 items-center gap-1 overflow-x-auto border-b px-2 py-1.5 [scrollbar-width:none]"
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]"
       >
         {FORMAT_GROUPS.map((group, index) => (
           <Fragment key={group.label}>
