@@ -39,6 +39,23 @@ function randomItem<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
 
+export function isHexColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+// Negro o blanco, el que más contraste tenga sobre ese color (para el texto de las etiquetas
+// de los cursores). Usa la luminancia relativa de WCAG.
+export function readableTextColor(background: string): "#000000" | "#ffffff" {
+  if (!isHexColor(background)) return "#ffffff";
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const channel = parseInt(background.slice(i, i + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Contraste con blanco: 1.05 / (L + 0.05). Con negro: (L + 0.05) / 0.05.
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 ? "#ffffff" : "#000000";
+}
+
 // "33" al final de un color hexadecimal = 20 % de opacidad.
 export function withTransparency(color: string): string {
   return `${color}33`;
@@ -61,8 +78,7 @@ function isValidUser(value: unknown): value is Pick<CollaboratorUser, "name" | "
     typeof name === "string" &&
     name.length > 0 &&
     name.length <= 40 &&
-    typeof color === "string" &&
-    /^#[0-9a-fA-F]{6}$/.test(color)
+    isHexColor(color)
   );
 }
 
