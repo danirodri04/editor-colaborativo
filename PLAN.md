@@ -37,8 +37,9 @@ con cursores de otros usuarios y sin conflictos de edición.
 - Guardado funcionando: Hocuspocus carga y guarda cada documento a través de la API (probado reiniciando sync).
 - Pendiente: color distinto por usuario (hoy es fijo) y nombre de documento fijo ("documento-de-prueba").
 - Observado: tras reinicios llegan ráfagas de `GET` repetidos (reconexiones del provider y/o Strict Mode de React en desarrollo). No es un bucle ni rompe nada; revisar en etapa 5.
+- API y sync escuchan solo en `127.0.0.1` (no accesibles desde otros dispositivos de la red hasta el deploy).
 - Orden de arranque recomendado: API → sync (si sync arranca primero, falla la carga hasta que la API esté lista).
-- Etapa 4 (persistencia): en curso. Paso actual: 4.7.
+- Etapa 4 (persistencia): hecha. Próximo paso: etapa 5 (interfaz y extras).
 - Prueba completa en el navegador (4.6) aprobada: el texto sobrevive a cerrar todas las pestañas, reiniciar sync y reiniciar API + sync. Con la API caída, sync no abre el documento y se recupera solo.
 - `sync/` usa `@hocuspocus/extension-database` 4.10.0: `loadDocument` (GET) y `saveDocument` (PUT) contra la API, con header `X-API-Secret`. Se levanta con `npm start` (lee `sync/.env`).
 - La API exige `X-API-Secret` en `/documents/...` (`api/security.py`); `/health` es público.
@@ -55,7 +56,7 @@ se conecta con psycopg (`database.py`), crea la tabla `documents` al arrancar y 
 5. [x] En `sync/`, agregar `@hocuspocus/extension-database` con `fetch` y `store` que llaman a la API.
    Incluye proteger la API con una clave secreta compartida (header) entre sync y API, y codificar el nombre del documento en la URL (`encodeURIComponent`).
 6. [x] Prueba completa: escribir, cerrar todas las pestañas, reiniciar los servidores y ver que el texto vuelve.
-7. [ ] Revisión, sumar `ruff` (linter de Python) para `api/`, `.gitignore`/`.env.example`, notas y commit.
+7. [x] Revisión, sumar `ruff` (linter de Python) para `api/`, `.gitignore`/`.env.example`, notas y commit.
 
 ## Registro de decisiones
 
@@ -75,3 +76,5 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-11: Los documentos viajan como bytes crudos (`application/octet-stream`), no JSON/base64. Guardado con upsert (`INSERT ... ON CONFLICT DO UPDATE`) y parámetros `%s` (evita inyección SQL). El `PUT` es `async` para leer el cuerpo y usa `run_in_threadpool` para no bloquear con psycopg sincrónico.
 - 2026-12-11: Autenticación entre servicios con clave compartida en el header `X-API-Secret` (comparada con `secrets.compare_digest`). La clave vive en `api/.env` y `sync/.env` (ignorados por Git).
 - 2026-12-11: `sync/` lee su `.env` con `node --env-file=.env` (nativo de Node, sin `dotenv`). Pedidos a la API con timeout de 5 s; si la carga falla, Hocuspocus no abre el documento (mejor que abrirlo vacío y pisar lo guardado).
+- 2026-12-11: Linter/formateador de la API: `ruff` 0.17.7 (`api/ruff.toml`, reglas E, W, F, I, B, UP), en `api/requirements-dev.txt` separado de las dependencias de producción.
+- 2026-12-11: Sync escucha en `127.0.0.1` (antes `0.0.0.0`): sin autenticación de usuarios, no debe ser accesible desde la red local. Desarrollar y probar todo localmente; la configuración de red se revisa en el deploy (etapa 6).

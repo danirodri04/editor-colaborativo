@@ -12,7 +12,8 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 4.4 Endpoints `GET` y `PUT /documents/{name}` (bytes crudos, upsert).
   - [x] 4.5 Hocuspocus (`sync/`) conectado a la API con `@hocuspocus/extension-database` y clave secreta compartida.
   - [x] 4.6 Prueba completa en el navegador: el texto sobrevive a cerrar pestañas y reiniciar servidores.
-  - [ ] **4.7 (siguiente):** revisión, sumar `ruff` a `api/`, notas y commit/push.
+  - [x] 4.7 Revisión (ruff, ESLint, sync solo en `127.0.0.1`) y push.
+- **Etapa 4 terminada.** Siguiente: etapa 5 (shadcn/ui, login, salas con links, historial).
 
 ## Cómo va a funcionar el guardado
 
@@ -35,6 +36,8 @@ Cada uno en su propia terminal (PowerShell). **Orden: primero la API, después e
 | Sync | `cd sync` → `npm start` (no `node index.js`: no leería `.env`) | ws://127.0.0.1:1234 |
 | Frontend | `cd frontend` → `npm run dev` | http://localhost:3000 |
 
+Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .` y `ruff format --check .`
+
 Probar la base de datos: `psql -U editor_app -d editor -h localhost` (salir con `\q`).
 
 ## Si clonás el repo en otra máquina
@@ -42,7 +45,7 @@ Probar la base de datos: `psql -U editor_app -d editor -h localhost` (salir con 
 `.venv` y `node_modules` no se suben a GitHub; hay que regenerarlos:
 
 ```powershell
-cd api;      py -3.14 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt
+cd api;      py -3.14 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements-dev.txt
 cd ..\sync;  npm install
 cd ..\frontend; npm install
 ```
