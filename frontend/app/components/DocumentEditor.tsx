@@ -8,7 +8,9 @@ import StarterKit from "@tiptap/starter-kit";
 
 import { isHexColor, readableTextColor, withTransparency } from "../lib/user";
 import type { CollaborationSession } from "./Editor";
+import EditorToolbar from "./EditorToolbar";
 
+const CONTENT_ID = "document-content";
 const FALLBACK_COLOR = "#6b7280"; // gris, por si otro cliente manda un color inválido
 
 // Cursor de otra persona: una línea de su color y una etiqueta con su nombre.
@@ -73,6 +75,7 @@ export default function DocumentEditor({ session }: DocumentEditorProps) {
       ],
       editorProps: {
         attributes: {
+          id: CONTENT_ID,
           class: "document-content",
           "aria-label": "Contenido del documento",
         },
@@ -81,5 +84,10 @@ export default function DocumentEditor({ session }: DocumentEditorProps) {
     [ydoc, provider],
   );
 
-  return <EditorContent editor={editor} className="h-full overflow-y-auto" />;
+  return (
+    <div className="flex h-full flex-col">
+      {editor && <EditorToolbar editor={editor} controls={CONTENT_ID} />}
+      <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto" />
+    </div>
+  );
 }
