@@ -25,6 +25,9 @@ import DocumentEditor from "./DocumentEditor";
 
 type Awareness = NonNullable<HocuspocusProvider["awareness"]>;
 
+// Dirección del servidor de sync; en el deploy se cambia con NEXT_PUBLIC_SYNC_URL.
+const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL ?? "ws://127.0.0.1:1234";
+
 // Lo que necesita el editor de texto: el documento compartido, la conexión y quién soy.
 export type CollaborationSession = {
   documentName: string;
@@ -85,7 +88,7 @@ export default function Editor({
 
     const ydoc = new Y.Doc();
     const provider = new HocuspocusProvider({
-      url: "ws://127.0.0.1:1234",
+      url: SYNC_URL,
       name: documentName,
       document: ydoc,
       // Se llama en cada conexión y reconexión: siempre un token nuevo (dura 1 minuto).
