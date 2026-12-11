@@ -6,11 +6,13 @@ from fastapi.concurrency import run_in_threadpool
 import auth
 from database import create_tables, get_connection, get_document, save_document
 from security import verify_api_secret
+from sessions import delete_expired_sessions
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_tables()
+    delete_expired_sessions()
     yield
 
 
