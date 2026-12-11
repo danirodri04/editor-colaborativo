@@ -9,14 +9,15 @@ export type CollaboratorUser = {
 
 const STORAGE_KEY = "editor-colaborativo:user";
 
-// Colores bien distintos entre sí y legibles sobre fondo blanco.
-const COLORS = [
+// Colores bien distintos entre sí, legibles sobre fondo claro y oscuro, y lejos del
+// ámbar de la interfaz (sin naranjas ni amarillos, para no confundir cursores con botones).
+export const COLORS = [
   "#e11d48", // rosa
-  "#ea580c", // naranja
-  "#ca8a04", // mostaza
   "#16a34a", // verde
+  "#0d9488", // verde azulado
   "#0891b2", // cian
   "#2563eb", // azul
+  "#4f46e5", // índigo
   "#7c3aed", // violeta
   "#c026d3", // fucsia
 ] as const;
@@ -39,7 +40,7 @@ function randomItem<T>(items: readonly T[]): T {
 }
 
 // "33" al final de un color hexadecimal = 20 % de opacidad.
-function withTransparency(color: string): string {
+export function withTransparency(color: string): string {
   return `${color}33`;
 }
 
@@ -51,8 +52,9 @@ function createRandomUser(): Pick<CollaboratorUser, "name" | "color"> {
   };
 }
 
-// Lo guardado en el navegador lo puede modificar cualquiera: lo validamos antes de usarlo.
-function isValidSavedUser(value: unknown): value is Pick<CollaboratorUser, "name" | "color"> {
+// Lo guardado en el navegador (y lo que mandan otros usuarios) lo puede modificar cualquiera:
+// lo validamos antes de usarlo.
+function isValidUser(value: unknown): value is Pick<CollaboratorUser, "name" | "color"> {
   if (typeof value !== "object" || value === null) return false;
   const { name, color } = value as Record<string, unknown>;
   return (
@@ -69,7 +71,7 @@ function readSavedUser(): Pick<CollaboratorUser, "name" | "color"> | null {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return null;
     const parsed: unknown = JSON.parse(saved);
-    return isValidSavedUser(parsed) ? parsed : null;
+    return isValidUser(parsed) ? parsed : null;
   } catch {
     // JSON roto o localStorage bloqueado (por ejemplo, algunos modos privados).
     return null;
@@ -90,4 +92,59 @@ export function getLocalUser(): CollaboratorUser {
   }
 
   return { ...user, colorLight: withTransparency(user.color) };
+}
+
+// ---------------------------------------------------------------------------
+// Usuarios conectados a un documento (a partir de la "awareness" de Yjs)
+// ---------------------------------------------------------------------------
+
+export type ConnectedUser = CollaboratorUser & { isMe: boolean };
+
+// Cada conexión (pestaña) tiene un clientId numérico y publica su usuario.
+export type AwarenessEntry = { clientId: number; user: CollaboratorUser };
+
+// Convierte los estados de la awareness en una lista, descartando datos inválidos.
+export function readAwarenessEntries(states: Map<number, Record<string, unknown>>): AwarenessEntry[] {
+  const entries: AwarenessEntry[] = [];
+  for (const [clientId, state] of states) {
+    if (isValidUser(state.user)) {
+      const { name, color } = state.user;
+      entries.push({ clientId, user: { name, color, colorLight: withTransparency(color) } });
+    }
+  }
+  return entries;
+}
+
+// Una entrada por persona: varias pestañas del mismo navegador comparten nombre y cuentan como una.
+// "Vos" aparece primero; el resto, en orden alfabético.
+export function listConnectedUsers(entries: AwarenessEntry[], myClientId: number): ConnectedUser[] {
+  const myName = entries.find((entry) => entry.clientId === myClientId)?.user.name;
+  const byName = new Map<string, ConnectedUser>();
+
+  for (const { user } of entries) {
+    if (!byName.has(user.name)) {
+      byName.set(user.name, { ...user, isMe: user.name === myName });
+    }
+  }
+
+  return [...byName.values()].sort(
+    (a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name),
+  );
+}
+
+// Si otra persona ya usa mi color, devuelve un color libre (o null si no hace falta cambiar).
+// Regla fija para que, ante un empate, cambie solo uno de los dos: cambia el de clientId mayor.
+export function findFreeColorIfTaken(entries: AwarenessEntry[], myClientId: number): string | null {
+  const me = entries.find((entry) => entry.clientId === myClientId);
+  if (!me) return null;
+
+  const isOtherPerson = (entry: AwarenessEntry) => entry.user.name !== me.user.name;
+  const hasConflict = entries.some(
+    (entry) =>
+      isOtherPerson(entry) && entry.user.color === me.user.color && entry.clientId < myClientId,
+  );
+  if (!hasConflict) return null;
+
+  const usedColors = new Set(entries.filter(isOtherPerson).map((entry) => entry.user.color));
+  return COLORS.find((color) => !usedColors.has(color)) ?? null; // null: no quedan colores libres
 }

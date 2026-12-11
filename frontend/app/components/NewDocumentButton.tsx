@@ -1,6 +1,9 @@
 "use client";
 
+import { RiFileAddLine } from "@remixicon/react";
 import { useRouter } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
 
 export default function NewDocumentButton() {
   const router = useRouter();
@@ -12,12 +15,9 @@ export default function NewDocumentButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={createDocument}
-      className="rounded bg-black px-4 py-2 text-white hover:bg-gray-800"
-    >
+    <Button size="lg" onClick={createDocument}>
+      <RiFileAddLine data-icon="inline-start" />
       Crear documento nuevo
-    </button>
+    </Button>
   );
 }
