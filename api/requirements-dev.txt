@@ -1,0 +1,3 @@
+# Dependencias solo para desarrollo (no hacen falta para correr la API).
+-r requirements.txt
+ruff==0.17.7

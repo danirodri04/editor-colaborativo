@@ -1,0 +1,7 @@
+line-length = 100
+target-version = "py314"
+
+[lint]
+# E/W: estilo (pycodestyle)   F: errores reales (pyflakes)   I: orden de imports
+# B: bugs comunes (bugbear)   UP: sintaxis moderna de Python (pyupgrade)
+select = ["E", "W", "F", "I", "B", "UP"]
