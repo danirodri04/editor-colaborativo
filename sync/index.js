@@ -2,6 +2,7 @@ import { Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 
 import { signingKey, verifyWsToken } from "./auth.js";
+import { createStatelessHandler } from "./versions.js";
 
 const API_URL = process.env.API_URL;
 const API_SECRET = process.env.API_SECRET;
@@ -55,6 +56,22 @@ async function saveDocument({ documentName, state }) {
   }
 }
 
+// Guarda una versión manual o "antes de restaurar" en la API (paso 5.6).
+async function saveVersion({ documentName, content, kind, authorId }) {
+  const params = new URLSearchParams({ kind, author_id: String(authorId) });
+  const response = await fetch(`${documentUrl(documentName)}/versions?${params}`, {
+    method: "POST",
+    headers: {
+      "X-API-Secret": API_SECRET,
+      "Content-Type": "application/octet-stream",
+    },
+    body: content,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
 // Hocuspocus la llama al abrir cada conexión a un documento. Si lanza un error, rechaza la
 // conexión (el navegador recibe "sin permiso"). Lo que devuelve queda como contexto.
 async function authenticate({ token, documentName }) {
@@ -72,6 +89,7 @@ const server = new Server({
   address: "127.0.0.1", // Solo conexiones desde esta misma computadora (se revisa en el deploy).
   port: 1234,
   onAuthenticate: authenticate,
+  onStateless: createStatelessHandler({ saveVersion }),
   extensions: [
     new Database({
       fetch: loadDocument,
