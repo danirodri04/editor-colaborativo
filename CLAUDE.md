@@ -4,7 +4,7 @@
 - Frontend: `cd frontend && npm run dev` (http://localhost:3000)
 - Revisión de código: `cd frontend && npm run lint`; API: `cd api` + entorno activo → `ruff check .` y `ruff format --check .`
 - Dependencias de desarrollo de la API: `pip install -r requirements-dev.txt` (incluye ruff y pytest)
-- Pruebas de la API: `cd api` + entorno activo → `pytest` (usa la base de desarrollo; solo crea y borra usuarios de prueba con `github_id` negativo)
+- Pruebas de la API: `cd api` + entorno activo → `pytest` (usa la base de desarrollo; solo crea y borra usuarios de prueba con `github_id` negativo y versiones de documentos `pytest-...`; nunca toca la tabla `documents`)
 - Activar el entorno de la API: PowerShell `.\.venv\Scripts\Activate.ps1` · Git Bash `source .venv/Scripts/activate`
 - Servidor de sync: `cd sync && npm start` (ws://127.0.0.1:1234). Lee `sync/.env`; con `node index.js` solo, falla por falta de variables.
 - API: `cd api; .\.venv\Scripts\Activate.ps1; fastapi dev main.py` (PowerShell) (http://127.0.0.1:8000, docs en /docs)
