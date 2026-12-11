@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 from database import create_tables, get_connection, get_document, save_document
+from security import verify_api_secret
 
 
 @asynccontextmanager
@@ -22,7 +23,7 @@ def health():
     return {"status": "ok", "database": "ok"}
 
 
-@app.get("/documents/{name}")
+@app.get("/documents/{name}", dependencies=[Depends(verify_api_secret)])
 def read_document(name: str):
     content = get_document(name)
     if content is None:
@@ -30,7 +31,7 @@ def read_document(name: str):
     return Response(content=content, media_type="application/octet-stream")
 
 
-@app.put("/documents/{name}", status_code=204)
+@app.put("/documents/{name}", status_code=204, dependencies=[Depends(verify_api_secret)])
 async def write_document(name: str, request: Request):
     content = await request.body()
     if not content:
