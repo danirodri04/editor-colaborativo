@@ -7,6 +7,8 @@ import * as Y from "yjs";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { yCollab } from "y-codemirror.next";
 
+import { getLocalUser } from "../lib/user";
+
 type EditorProps = {
   documentName: string;
 };
@@ -25,11 +27,8 @@ export default function Editor({ documentName }: EditorProps) {
     });
     const ytext = ydoc.getText("codemirror");
 
-    provider.awareness?.setLocalStateField("user", {
-      name: "Usuario " + Math.floor(Math.random() * 100),
-      color: "#30bced",
-      colorLight: "#30bced33",
-    });
+    // Nombre y color de este navegador: los demás los ven en el cursor (awareness).
+    provider.awareness?.setLocalStateField("user", getLocalUser());
 
     const view = new EditorView({
       state: EditorState.create({
