@@ -36,6 +36,12 @@ Navegador ──WebSocket + token──► Hocuspocus: verifica firma, emisor, a
 - Usuario con sesión o invitado: los dos reciben token (el invitado sigue editando).
 - Si el token no sirve, la barra muestra "Sin permiso" y se reintenta a los 2, 5 y 10 s.
 
+- Para ver "Sin permiso" en el navegador: con el documento abierto, apagar la API (`Ctrl+C`) y recargar la página.
+  Al prender la API, en unos segundos pasa a "Guardado" (recargá para volver a ver tu sesión en la barra).
+  Otra forma, sin apagar nada: DevTools → Red (Network) → clic derecho en el pedido `ws-token` → "Bloquear URL de solicitud" → recargar (no probado todavía; es la misma falla: no llega el token).
+- Para ver "Sin conexión": apagar el sync (`Ctrl+C`); se puede seguir escribiendo y los cambios se envían al prenderlo.
+- Para probar como invitado: una ventana de incógnito (no tiene tu cookie de sesión).
+
 ## Historial (5.6)
 
 - Versión automática al guardar (como mucho cada 10 minutos) y botón "Guardar versión ahora" (solo con sesión).
