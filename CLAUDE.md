@@ -24,6 +24,7 @@
 - Revisá el código y corré los linters: `npm run lint` en `frontend/` (y `ruff` en `api/` cuando esté instalado).
 - Podés actualizar `PLAN.md` y `CLAUDE.md` sin pedir permiso.
 - No hagas commit ni push sin que te lo pida.
+- Mensajes de commit: título en inglés (imperativo, corto) y cuerpo con el resumen en inglés más una versión en español que empiece con `ES:`. No reescribir commits ya subidos.
 
 ## Idioma
 - Respondé siempre en español argentino (no lunfardo), con tono profesional y directo.

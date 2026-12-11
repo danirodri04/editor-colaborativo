@@ -35,11 +35,22 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 con cursores de otros usuarios y sin conflictos de edición.
 - Servidor de sincronización Hocuspocus en `sync/` (puerto 1234).
 - Guardado funcionando: Hocuspocus carga y guarda cada documento a través de la API (probado reiniciando sync).
-- Pendiente: color distinto por usuario (hoy es fijo) y nombre de documento fijo ("documento-de-prueba").
+- Pendiente: color distinto por usuario (hoy es fijo).
 - Observado: tras reinicios llegan ráfagas de `GET` repetidos (reconexiones del provider y/o Strict Mode de React en desarrollo). No es un bucle ni rompe nada; revisar en etapa 5.
 - API y sync escuchan solo en `127.0.0.1` (no accesibles desde otros dispositivos de la red hasta el deploy).
 - Orden de arranque recomendado: API → sync (si sync arranca primero, falla la carga hasta que la API esté lista).
-- Etapa 4 (persistencia): hecha. Próximo paso: etapa 5 (interfaz y extras).
+- Etapa 4 (persistencia): hecha.
+- Etapa 5 (interfaz y extras): en curso. Paso actual: 5.2.
+- Salas con links funcionando: inicio con "Crear documento nuevo", cada documento en `/doc/[id]`; probado por el usuario en el navegador (mismo link sincroniza, documento nuevo arranca vacío, el anterior conserva su texto).
+
+### Etapa 5: pasos
+1. [x] Salas con links: inicio con botón "Crear documento nuevo" (`crypto.randomUUID()`), ruta `/doc/[id]`, el editor usa el `id` como nombre del documento.
+2. [ ] Nombre y color distinto por usuario (awareness).
+3. [ ] Interfaz con shadcn/ui: barra superior, botón "Copiar link".
+4. [ ] Login (decidir enfoque).
+5. [ ] Permisos: el sync verifica quién se conecta.
+6. [ ] Historial de versiones.
+7. [ ] Revisión, linters, commit y push.
 - Prueba completa en el navegador (4.6) aprobada: el texto sobrevive a cerrar todas las pestañas, reiniciar sync y reiniciar API + sync. Con la API caída, sync no abre el documento y se recupera solo.
 - `sync/` usa `@hocuspocus/extension-database` 4.10.0: `loadDocument` (GET) y `saveDocument` (PUT) contra la API, con header `X-API-Secret`. Se levanta con `npm start` (lee `sync/.env`).
 - La API exige `X-API-Secret` en `/documents/...` (`api/security.py`); `/health` es público.
@@ -78,3 +89,7 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-11: `sync/` lee su `.env` con `node --env-file=.env` (nativo de Node, sin `dotenv`). Pedidos a la API con timeout de 5 s; si la carga falla, Hocuspocus no abre el documento (mejor que abrirlo vacío y pisar lo guardado).
 - 2026-12-11: Linter/formateador de la API: `ruff` 0.17.7 (`api/ruff.toml`, reglas E, W, F, I, B, UP), en `api/requirements-dev.txt` separado de las dependencias de producción.
 - 2026-12-11: Sync escucha en `127.0.0.1` (antes `0.0.0.0`): sin autenticación de usuarios, no debe ser accesible desde la red local. Desarrollar y probar todo localmente; la configuración de red se revisa en el deploy (etapa 6).
+- 2026-12-11: Next.js 16 cambió APIs: leer la doc incluida en `frontend/node_modules/next/dist/docs/` antes de escribir código (lo pide `frontend/AGENTS.md`). `params` de las páginas es una Promise (`await params`) y se tipa con `PageProps<"/ruta">`.
+- 2026-12-11: Salas: el id del documento es un UUID generado en el navegador (`crypto.randomUUID()`) y va en la URL `/doc/[id]`. La página valida el id (letras, números y guiones, hasta 64) y responde 404 si no cumple. `crypto.randomUUID()` requiere contexto seguro (localhost o HTTPS).
+- 2026-12-11: El frontend tiene `cacheComponents: true` (Next 16): leer `params` fuera de `<Suspense>` da el error "runtime data during prerendering". Solución recomendada por la doc: la página es una cáscara estática y un componente hijo (`DocumentEditor`) hace `await params` dentro de `<Suspense>`. No usar `export const instant = false` solo para silenciar el error. Efecto: un id inválido muestra la página 404 de Next pero con código HTTP 200 (por el streaming); aceptable porque estas páginas no se indexan.
+- 2026-12-11: Al probar páginas de Next, revisar también el registro del servidor de desarrollo: algunos errores no cambian el código HTTP.
