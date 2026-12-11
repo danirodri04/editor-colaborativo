@@ -5,9 +5,13 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
 ## Dónde quedamos (2026-12-11)
 
 - Etapas 1 a 4: hechas (frontend, editor, colaboración en tiempo real, guardado en PostgreSQL).
-- Etapa 5 (en curso). Orden acordado: 5.4.6 → 5.9 → 5.8 → 5.5 → 5.6 → 5.7 (detalle en `PLAN.md`).
+- Etapa 5 (casi terminada). Orden acordado: 5.4.6 → 5.9 → 5.8 → 5.5 → 5.6 → 5.7 (detalle en `PLAN.md`).
   - [x] 5.1 Salas con links · [x] 5.2 Nombre y color · [x] 5.3 Interfaz shadcn/ui · [x] 5.4 Login con GitHub.
-  - Siguiente: 5.9 estado de la conexión; después 5.8 editor con Tiptap.
+  - [x] 5.9 Estado de la conexión · [x] 5.8 Editor Tiptap · [x] 5.5 Permisos en el sync · [x] 5.6 Historial.
+  - [x] 5.7.1 Encabezados de seguridad · [x] 5.7.2 `iss` y limpieza de sesiones · [ ] 5.7.3 revisión general.
+- Commits hechos localmente, **sin push** (el push lo decide el usuario).
+- Siguiente: etapa 6 (deploy, tests, README en inglés). Pendientes anotados para el deploy: límite de pedidos
+  en `/auth/*` e `/history/*`, `connect-src` y `NEXT_PUBLIC_SYNC_URL` con la dirección real del sync (`wss://`).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
@@ -22,7 +26,23 @@ Navegador ─► Next (/api/auth/*) ─► API (/auth/*) ─► GitHub (OAuth + 
 - Necesita una OAuth App de GitHub (Settings → Developer settings → OAuth Apps) con callback `http://localhost:3000/api/auth/github/callback`, y `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` en `api/.env` (ver `api/.env.example`).
 - Si se cambia `api/.env`, reiniciar la API (no lo detecta sola).
 
-## Cómo va a funcionar el guardado
+## Cómo entra alguien al sync (5.5)
+
+```
+Navegador ─► Next (/api/auth/ws-token?doc=...) ─► API: JWT de 1 minuto para ese documento
+Navegador ──WebSocket + token──► Hocuspocus: verifica firma, emisor, audiencia, vencimiento y documento
+```
+
+- Usuario con sesión o invitado: los dos reciben token (el invitado sigue editando).
+- Si el token no sirve, la barra muestra "Sin permiso" y se reintenta a los 2, 5 y 10 s.
+
+## Historial (5.6)
+
+- Versión automática al guardar (como mucho cada 10 minutos) y botón "Guardar versión ahora" (solo con sesión).
+- Se guardan las últimas 50 por documento (tabla `document_versions`).
+- "Restaurar" guarda antes una copia ("Antes de restaurar") y aplica la versión como un cambio más: se deshace con Ctrl+Z.
+
+## Cómo funciona el guardado
 
 ```
 Navegador ──WebSocket──► Hocuspocus (sync/) ──HTTP──► FastAPI (api/) ──SQL──► PostgreSQL
@@ -43,8 +63,10 @@ Cada uno en su propia terminal (PowerShell). **Orden: primero la API, después e
 | Sync | `cd sync` → `npm start` (no `node index.js`: no leería `.env`) | ws://127.0.0.1:1234 |
 | Frontend | `cd frontend` → `npm run dev` | http://localhost:3000 |
 
-Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .`, `ruff format --check .` y `pytest` (las pruebas usan la base de desarrollo, pero solo crean y borran usuarios de prueba).
+Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .`, `ruff format --check .` y `pytest` (las pruebas usan la base de desarrollo, pero solo crean y borran usuarios de prueba con `github_id` negativo y versiones de documentos `pytest-...`).
+Revisar el sync: `cd sync` → `npm test`.
 Revisar el frontend: `cd frontend` → `npx tsc --noEmit` y `npm run lint`.
+Probar la versión de producción (encabezados de seguridad sin `unsafe-eval`): `cd frontend` → `npx next build` → `npx next start -p 3100` (otro puerto, así no choca con `npm run dev`).
 
 Probar la base de datos: `psql -U editor_app -d editor -h localhost` (salir con `\q`).
 
@@ -67,6 +89,8 @@ Después copiar `api/.env.example` → `api/.env` y `sync/.env.example` → `syn
 - Usar PowerShell (no Git Bash) para `psql`: en Git Bash se traba al pedir contraseña (o usar `winpty psql`).
 - `EADDRINUSE ... 1234` (o 8000): ya hay otro servidor usando ese puerto (por ejemplo uno viejo en otra terminal). Cerrarlo con `Ctrl+C` en su terminal.
 - `Activate.ps1` bloqueado: correr una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- La API no toma rutas nuevas: `fastapi dev` a veces no recarga; cortarla con `Ctrl+C` y volver a levantarla.
+- Convertir documentos viejos (CodeMirror → Tiptap): `cd sync` → `npm run convert` (prueba sin cambios); `npm run convert -- --apply` solo con el sync apagado (hace copia en `sync/backups/`).
 
 ## Para retomar con Claude
 
