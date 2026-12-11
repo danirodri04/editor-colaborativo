@@ -7,7 +7,11 @@ import * as Y from "yjs";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { yCollab } from "y-codemirror.next";
 
-export default function Editor() {
+type EditorProps = {
+  documentName: string;
+};
+
+export default function Editor({ documentName }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -16,7 +20,7 @@ export default function Editor() {
     const ydoc = new Y.Doc();
     const provider = new HocuspocusProvider({
       url: "ws://127.0.0.1:1234",
-      name: "documento-de-prueba",
+      name: documentName,
       document: ydoc,
     });
     const ytext = ydoc.getText("codemirror");
@@ -40,7 +44,7 @@ export default function Editor() {
       provider.destroy();
       ydoc.destroy();
     };
-  }, []);
+  }, [documentName]);
 
   return <div ref={containerRef} className="h-96 w-full max-w-3xl border bg-white text-black" />;
 }
