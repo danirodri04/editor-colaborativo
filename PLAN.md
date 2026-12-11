@@ -39,8 +39,8 @@ con cursores de otros usuarios y sin conflictos de edición.
 - API y sync escuchan solo en `127.0.0.1` (no accesibles desde otros dispositivos de la red hasta el deploy).
 - Orden de arranque recomendado: API → sync (si sync arranca primero, falla la carga hasta que la API esté lista).
 - Etapa 4 (persistencia): hecha.
-- Etapa 5 (interfaz y extras): en curso. Paso 5.3 hecho (revisado por el usuario en el navegador). Próximo: 5.4 (login).
-- Idea del usuario para más adelante: enriquecer el área del editor (hoy es solo un cuadro de texto). Ver opciones en el paso 5.8.
+- Etapa 5 (interfaz y extras): en curso. Paso 5.3 hecho. Editor tipo documento con CodeMirror + Markdown commiteado (versión intermedia). En curso: 5.4 (login), paso 5.4.1.
+- Orden acordado: 1) terminar el 5.4 (login); 2) 5.8 con Tiptap + barra de herramientas + conversión de los documentos existentes; 3) 5.5, 5.6 y 5.7.
 - Interfaz con shadcn/ui (preset del usuario `b6Fl8geGo`: estilo maia, base stone, acento ámbar, Montserrat, Remix Icon): barra superior con usuarios conectados, "Copiar link" (toast con sonner) y modo claro/oscuro (next-themes). Editor con tema propio que usa las variables de color.
 - Nombre y color por usuario funcionando (5.2): verificado con dos clientes simulados y observando las 3 ventanas reales del usuario (cada una con identidad propia).
 - Salas con links funcionando: inicio con "Crear documento nuevo", cada documento en `/doc/[id]`; probado por el usuario en el navegador (mismo link sincroniza, documento nuevo arranca vacío, el anterior conserva su texto).
@@ -50,11 +50,24 @@ con cursores de otros usuarios y sin conflictos de edición.
 2. [x] Nombre y color distinto por usuario (awareness).
 3. [x] Interfaz con shadcn/ui: barra superior, botón "Copiar link", lista de quién está conectado.
    Incluye evitar colores repetidos entre los conectados a un mismo documento (en la prueba del 5.2, 2 de 3 usuarios salieron naranja).
-4. [ ] Login (decidir enfoque).
+4. [ ] Login con GitHub (OAuth) + modo invitado. Enfoque decidido (ver registro de decisiones).
+   1. [ ] Puente frontend → API: rewrite de Next solo para `/api/auth/*` → `http://127.0.0.1:8000/auth/*` (mismo origen, sin CORS). `GET /auth/me` responde "invitado" por ahora.
+   2. [ ] Tablas `users` y `sessions` (`CREATE TABLE IF NOT EXISTS`; `documents` no se toca) y funciones de sesión (token aleatorio, guardado como hash SHA-256, vencimiento) con pruebas (pytest).
+   3. [ ] El usuario crea la OAuth App en GitHub y carga `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` en `api/.env` (Claude agrega las variables vacías a `.env.example`).
+   4. [ ] Flujo OAuth en la API: `/auth/github/login` (state + PKCE S256), `/auth/github/callback` (verifica state, canjea el code, lee el perfil, guarda usuario, crea sesión y cookie), `POST /auth/logout`.
+   5. [ ] Frontend: "Ingresar con GitHub" o avatar + "Salir" en la barra. Con sesión, el nombre de GitHub reemplaza al animal en cursores y lista de conectados. El invitado sigue igual.
+   6. [ ] Pruebas y revisión: login, logout, sesión vencida, cookie alterada, invitado; ruff, lint, notas y PLAN.
 5. [ ] Permisos: el sync verifica quién se conecta.
 6. [ ] Historial de versiones.
 7. [ ] Revisión, linters, commit y push.
-8. [ ] (Propuesto) Mejorar el área del editor: título del documento, barra de estado (guardado, conexión, palabras) y quizás formato Markdown. A definir con el usuario.
+8. [ ] Editor con Tiptap (adelantado, pedido por el usuario): texto enriquecido sin escribir `#` ni `**`. Se mantienen Yjs, Hocuspocus, la API y el guardado.
+   1. [ ] Preparación: quitar CodeMirror (`@codemirror/*`, `@lezer/highlight`, `y-codemirror.next`) e instalar Tiptap. Los documentos existentes NO se borran: se convierten de `Y.Text` a `Y.XmlFragment` (pedido del usuario).
+   2. [ ] Editor Tiptap local (sin colaboración): `StarterKit`, `immediatelyRender: false`, diseño de hoja (~70ch, Montserrat, colores del tema claro/oscuro) y placeholder.
+   3. [ ] Colaboración: extensión `Collaboration` con el `Y.Doc` del `HocuspocusProvider` y `undoRedo: false`. Probar dos ventanas y que el texto sobreviva a reiniciar sync.
+   4. [ ] Cursores con nombre y color: `CollaborationCaret` con nuestro usuario; mantener la lista de conectados y los colores sin repetir.
+   5. [ ] Barra de herramientas (shadcn): negrita, cursiva, H1, H2, listas, cita y código, con estado activo, tooltips con el atajo y accesible (`role="toolbar"`, `aria-pressed`).
+   6. [ ] Revisión: tsc, lint, pruebas, notas y commit.
+   Más adelante: título del documento y barra de estado.
 - Prueba completa en el navegador (4.6) aprobada: el texto sobrevive a cerrar todas las pestañas, reiniciar sync y reiniciar API + sync. Con la API caída, sync no abre el documento y se recupera solo.
 - `sync/` usa `@hocuspocus/extension-database` 4.10.0: `loadDocument` (GET) y `saveDocument` (PUT) contra la API, con header `X-API-Secret`. Se levanta con `npm start` (lee `sync/.env`).
 - La API exige `X-API-Secret` en `/documents/...` (`api/security.py`); `/health` es público.
@@ -102,3 +115,7 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-11: Contraste del preset medido con la fórmula WCAG: todos los pares cumplen AA (botón ámbar 4.87:1 en claro y 6.88:1 en oscuro). Se sacaron el naranja y el mostaza de la paleta de cursores (a 5° y 15° del ámbar) y se agregaron verde azulado e índigo.
 - 2026-12-11: Colores sin repetir: si otra persona (otro nombre) ya usa mi color, el de clientId mayor toma el primer color libre, solo para esa sesión. Las pestañas del mismo navegador cuentan como una persona. Los estados de awareness de otros se validan antes de usarlos. Lógica en funciones puras de `lib/user.ts`, probadas aparte.
 - 2026-12-11: El texto del editor usa Geist Mono (monoespaciada) y la interfaz Montserrat. Se quitó Geist Sans, que quedó sin uso.
+- 2026-12-11: (Reemplazada por la decisión de Tiptap, más abajo.) Editor tipo documento: `@codemirror/lang-markdown` 6.5.3 con `base: markdownLanguage` (GFM). Estilo propio con `HighlightStyle.define` (títulos más grandes, marcas en gris). Se reemplazó `basicSetup` (pensado para código) por extensiones elegidas a mano; se quitó el paquete `codemirror`, que quedó sin uso. `@codemirror/language`, `@codemirror/commands` y `@lezer/highlight` pasan a ser dependencias directas porque se importan.
+- 2026-12-11: Deshacer con colaboración: el historial de CodeMirror (`history()` de `basicSetup`) también registraba los cambios remotos, así que Ctrl+Z podía borrar texto de otra persona. Ahora Ctrl+Z / Ctrl+Y usan `yUndoManagerKeymap` (el `Y.UndoManager` de `yCollab`), que solo deshace los cambios propios.
+- 2026-12-11: El editor pasa de CodeMirror (editor de código) a Tiptap 3 (texto enriquecido sobre ProseMirror), para dar formato sin escribir Markdown. Paquetes verificados en la doc oficial y en npm, todos MIT: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-collaboration`, `@tiptap/extension-collaboration-caret` y `@tiptap/y-tiptap`. No se usa `y-websocket` (ya tenemos `@hocuspocus/provider`) ni el servicio "Tiptap Collaboration" (su servidor en la nube; usamos nuestro propio Hocuspocus). El contenido pasa de `Y.Text` ("codemirror") a `Y.XmlFragment` (árbol de párrafos y títulos); los documentos viejos no son compatibles: se convierten al formato nuevo en vez de borrarlos. La API y la tabla no cambian porque guardan bytes de Yjs sin mirar el contenido. Se mantiene la lección del deshacer: `undoRedo: false` en StarterKit para usar el deshacer de Yjs.
+- 2026-12-11: Login (5.4): OAuth con GitHub implementado en la API (FastAPI), sin librería de terceros para el flujo (3 pedidos HTTP fáciles de explicar). Descartados: email y contraseña (guardar hashes, recuperar contraseña, verificar emails y frenar fuerza bruta es mucho riesgo para un proyecto de práctica) y servicios externos (más rápidos, pero se aprende y se explica menos, y agregan un proveedor más). Modo invitado: sin login se sigue editando con identidad de animal (para que un reclutador entre con el link). Seguridad: `state` aleatorio + PKCE S256 (verificado en la doc de GitHub); sin scopes (solo perfil público); el token de GitHub no se guarda. Sesión propia: token aleatorio en cookie `HttpOnly`, `SameSite=Lax`, `Secure` en producción, 7 días; en la base solo se guarda su hash SHA-256; cerrar sesión borra la fila (revocación real). El navegador habla con la API a través de un rewrite de Next (mismo origen: sin CORS); solo se expone `/api/auth/*`. Para el 5.5, la API emitirá un token corto firmado (JWT) que el sync verificará en `onAuthenticate`. Secretos (`GITHUB_CLIENT_SECRET`) solo en `api/.env`.
