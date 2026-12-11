@@ -2,21 +2,25 @@
 
 Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisiones está en `PLAN.md`.
 
-## Dónde quedamos (2026-12-10)
+## Dónde quedamos (2026-12-11)
 
-- Etapas 1, 2 y 3: hechas (frontend, editor CodeMirror, colaboración en tiempo real).
-- Etapa 4 (guardar documentos): en curso.
-  - [x] 4.1 PostgreSQL 19 instalado, usuario `editor_app` y base `editor` creados.
-  - [x] 4.2 Python 3.14 + FastAPI 0.167.0 en `api/`, con `GET /health` funcionando.
-  - [x] 4.3 FastAPI conectado a PostgreSQL (`config.py`, `database.py`) y tabla `documents` creada.
-  - [x] 4.4 Endpoints `GET` y `PUT /documents/{name}` (bytes crudos, upsert).
-  - [x] 4.5 Hocuspocus (`sync/`) conectado a la API con `@hocuspocus/extension-database` y clave secreta compartida.
-  - [x] 4.6 Prueba completa en el navegador: el texto sobrevive a cerrar pestañas y reiniciar servidores.
-  - [x] 4.7 Revisión (ruff, ESLint, sync solo en `127.0.0.1`) y push.
-- **Etapa 4 terminada.**
-- Etapa 5 (en curso), pasos en `PLAN.md`. 5.1 salas con links y 5.2 nombre y color por usuario: hechos. Paso actual: **5.3 interfaz con shadcn/ui** (código listo; falta la revisión visual).
+- Etapas 1 a 4: hechas (frontend, editor, colaboración en tiempo real, guardado en PostgreSQL).
+- Etapa 5 (en curso). Orden acordado: 5.4.6 → 5.9 → 5.8 → 5.5 → 5.6 → 5.7 (detalle en `PLAN.md`).
+  - [x] 5.1 Salas con links · [x] 5.2 Nombre y color · [x] 5.3 Interfaz shadcn/ui · [x] 5.4 Login con GitHub.
+  - Siguiente: 5.9 estado de la conexión; después 5.8 editor con Tiptap.
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
+
+## Cómo funciona el login (5.4)
+
+```
+Navegador ─► Next (/api/auth/*) ─► API (/auth/*) ─► GitHub (OAuth + PKCE)
+```
+
+- "Ingresar con GitHub" → la API manda a GitHub → GitHub vuelve a `/api/auth/github/callback` → la API crea la sesión (cookie `HttpOnly`) → volvés a la página donde estabas.
+- Sin login se edita igual, como invitado (nombre de animal).
+- Necesita una OAuth App de GitHub (Settings → Developer settings → OAuth Apps) con callback `http://localhost:3000/api/auth/github/callback`, y `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` en `api/.env` (ver `api/.env.example`).
+- Si se cambia `api/.env`, reiniciar la API (no lo detecta sola).
 
 ## Cómo va a funcionar el guardado
 
@@ -39,7 +43,8 @@ Cada uno en su propia terminal (PowerShell). **Orden: primero la API, después e
 | Sync | `cd sync` → `npm start` (no `node index.js`: no leería `.env`) | ws://127.0.0.1:1234 |
 | Frontend | `cd frontend` → `npm run dev` | http://localhost:3000 |
 
-Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .` y `ruff format --check .`
+Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .`, `ruff format --check .` y `pytest` (las pruebas usan la base de desarrollo, pero solo crean y borran usuarios de prueba).
+Revisar el frontend: `cd frontend` → `npx tsc --noEmit` y `npm run lint`.
 
 Probar la base de datos: `psql -U editor_app -d editor -h localhost` (salir con `\q`).
 
@@ -54,7 +59,7 @@ cd ..\frontend; npm install
 ```
 
 PostgreSQL hay que instalarlo y crear el usuario y la base de nuevo (ver paso 4.1 en `PLAN.md`).
-Después copiar `api/.env.example` → `api/.env` y `sync/.env.example` → `sync/.env`, con la misma `API_SECRET` en los dos.
+Después copiar `api/.env.example` → `api/.env` y `sync/.env.example` → `sync/.env`, con la misma `API_SECRET` en los dos, y crear una OAuth App de GitHub para el login (ver arriba).
 
 ## Problemas que ya resolvimos
 

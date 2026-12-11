@@ -39,8 +39,8 @@ con cursores de otros usuarios y sin conflictos de edición.
 - API y sync escuchan solo en `127.0.0.1` (no accesibles desde otros dispositivos de la red hasta el deploy).
 - Orden de arranque recomendado: API → sync (si sync arranca primero, falla la carga hasta que la API esté lista).
 - Etapa 4 (persistencia): hecha.
-- Etapa 5 (interfaz y extras): en curso. Paso 5.3 hecho. Editor tipo documento con CodeMirror + Markdown commiteado (versión intermedia). En curso: 5.4 (login). 5.4.1 a 5.4.3 hechos (OAuth App local creada, callback `http://localhost:3000/api/auth/github/callback`). 5.4.4 hecho: 57 pruebas aprobadas, client secret rotado y login real con GitHub probado por el usuario (login → callback 303 → sesión → logout 204 → invitado). 5.4.5 hecho (probado por el usuario: login, vuelta al documento, nombre de GitHub en otra ventana, cierre de sesión, modo oscuro y pantallas chicas). Siguiente: 5.4.6 (pruebas finales y revisión).
-- Orden acordado: 1) terminar el 5.4 (login); 2) 5.8 con Tiptap + barra de herramientas + conversión de los documentos existentes; 3) 5.5, 5.6 y 5.7.
+- Etapa 5 (interfaz y extras): en curso. Paso 5.3 hecho. Editor tipo documento con CodeMirror + Markdown commiteado (versión intermedia). En curso: 5.4 (login). 5.4.1 a 5.4.3 hechos (OAuth App local creada, callback `http://localhost:3000/api/auth/github/callback`). 5.4.4 hecho: 57 pruebas aprobadas, client secret rotado y login real con GitHub probado por el usuario (login → callback 303 → sesión → logout 204 → invitado). 5.4 terminado (5.4.6: 57 pruebas de pytest, ruff, tsc y lint sin errores; revisión hecha). Siguiente: 5.9 (estado de la conexión).
+- Orden acordado (confirmado por el usuario): 5.4.6 → 5.9 → 5.8 → 5.5 → 5.6 → 5.7.
 - Interfaz con shadcn/ui (preset del usuario `b6Fl8geGo`: estilo maia, base stone, acento ámbar, Montserrat, Remix Icon): barra superior con usuarios conectados, "Copiar link" (toast con sonner) y modo claro/oscuro (next-themes). Editor con tema propio que usa las variables de color.
 - Nombre y color por usuario funcionando (5.2): verificado con dos clientes simulados y observando las 3 ventanas reales del usuario (cada una con identidad propia).
 - Salas con links funcionando: inicio con "Crear documento nuevo", cada documento en `/doc/[id]`; probado por el usuario en el navegador (mismo link sincroniza, documento nuevo arranca vacío, el anterior conserva su texto).
@@ -50,13 +50,13 @@ con cursores de otros usuarios y sin conflictos de edición.
 2. [x] Nombre y color distinto por usuario (awareness).
 3. [x] Interfaz con shadcn/ui: barra superior, botón "Copiar link", lista de quién está conectado.
    Incluye evitar colores repetidos entre los conectados a un mismo documento (en la prueba del 5.2, 2 de 3 usuarios salieron naranja).
-4. [ ] Login con GitHub (OAuth) + modo invitado. Enfoque decidido (ver registro de decisiones).
+4. [x] Login con GitHub (OAuth) + modo invitado. Enfoque decidido (ver registro de decisiones).
    1. [x] Puente frontend → API: rewrite de Next solo para `/api/auth/*` → `http://127.0.0.1:8000/auth/*` (mismo origen, sin CORS). `GET /auth/me` responde "invitado" por ahora.
    2. [x] Tablas `users` y `sessions` (`CREATE TABLE IF NOT EXISTS`; `documents` no se toca) y funciones de sesión (token aleatorio, guardado como hash SHA-256, vencimiento) con pruebas (pytest).
    3. [x] El usuario crea la OAuth App en GitHub y carga `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` en `api/.env` (Claude agrega las variables vacías a `.env.example`).
    4. [x] Flujo OAuth en la API: `/auth/github/login` (state + PKCE S256), `/auth/github/callback` (verifica state, canjea el code, lee el perfil, guarda usuario, crea sesión y cookie), `POST /auth/logout`.
    5. [x] Frontend: "Ingresar con GitHub" o avatar + "Salir" en la barra. Con sesión, el nombre de GitHub reemplaza al animal en cursores y lista de conectados. El invitado sigue igual.
-   6. [ ] Pruebas y revisión: login, logout, sesión vencida, cookie alterada, invitado; ruff, lint, notas y PLAN.
+   6. [x] Pruebas y revisión: login, logout, sesión vencida, cookie alterada, invitado; ruff, lint, notas y PLAN.
 5. [ ] Permisos: el sync verifica quién se conecta.
 6. [ ] Historial de versiones.
 7. [ ] Revisión, linters, commit y push. Incluye: agregar encabezados de seguridad al frontend (CSP sin `unsafe-eval`, `frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy`), siguiendo la guía de CSP de la doc de Next; hoy el sitio no manda ninguna CSP.
@@ -68,6 +68,13 @@ con cursores de otros usuarios y sin conflictos de edición.
    5. [ ] Barra de herramientas (shadcn): negrita, cursiva, H1, H2, listas, cita y código, con estado activo, tooltips con el atajo y accesible (`role="toolbar"`, `aria-pressed`).
    6. [ ] Revisión: tsc, lint, pruebas, notas y commit.
    Más adelante: título del documento y barra de estado.
+9. [ ] Estado de la conexión (hallazgo del usuario): si el navegador no se conecta al sync, hoy se puede escribir sin ningún aviso y, si se recarga antes de reconectar, el texto se pierde.
+   - Estado real con los eventos del `HocuspocusProvider` 4.10.0 (verificados en sus tipos): `onStatus` (`connecting` / `connected` / `disconnected`), `onSynced` (documento cargado) y `onUnsyncedChanges` / `unsyncedChanges` (cambios que todavía no llegaron al servidor).
+   - Indicador propio en la barra ("Conectando…", "Guardado", "Guardando…", "Sin conexión"), separado del punto de color de cada usuario (ese punto es el color del cursor, no la conexión).
+   - Sin conexión: aviso claro de que los cambios se envían al reconectar y aviso del navegador (`beforeunload`) si se intenta cerrar o recargar con cambios sin enviar. Se sigue pudiendo escribir (Yjs junta los cambios al reconectar).
+   - Opcional, a decidir: guardar una copia local con `y-indexeddb` para no perder nada aunque se recargue sin conexión.
+   - En el 5.5 se suma `onAuthenticationFailed` ("sin permiso").
+   - Prueba: apagar el sync, escribir, ver el aviso, intentar recargar, prender el sync y ver que todo se sincroniza.
 - Prueba completa en el navegador (4.6) aprobada: el texto sobrevive a cerrar todas las pestañas, reiniciar sync y reiniciar API + sync. Con la API caída, sync no abre el documento y se recupera solo.
 - `sync/` usa `@hocuspocus/extension-database` 4.10.0: `loadDocument` (GET) y `saveDocument` (PUT) contra la API, con header `X-API-Secret`. Se levanta con `npm start` (lee `sync/.env`).
 - La API exige `X-API-Secret` en `/documents/...` (`api/security.py`); `/health` es público.
@@ -127,3 +134,5 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-11: GitHub agrega `iss=https://github.com/login/oauth` al callback (identificación del emisor, RFC 9207). Hoy se ignora; validarlo es una mejora posible para la revisión (5.7).
 - 2026-12-11: Aviso de DevTools "CSP blocks the use of eval": no viene de nuestro sitio (no manda CSP: verificado en `/`, `/doc/...` y `/api/auth/me`). Viene de la CSP de GitHub (su `script-src` no permite `eval`) en la página de autorización, donde algún script (por ejemplo, una extensión del navegador) intentó usar `eval`. No requiere cambios. No se agrega `unsafe-eval` en ningún lado.
 - 2026-12-11: Frontend del login (5.4.5): `AuthProvider` (contexto de React) pregunta una vez a `/api/auth/me` y comparte el estado (`loading` / `guest` / `user`) con la barra y el editor. `UserMenu`: invitado → link común `<a>` "Ingresar con GitHub" (no `<Link>`, porque sale de la app); con sesión → avatar (componente `Avatar` de shadcn, con inicial si la imagen no carga), nombre y "Cerrar sesión" (POST). La ruta de vuelta se completa en el clic (`window.location.pathname`) para no usar `usePathname`, que con Cache Components exige `<Suspense>`. La respuesta de `/api/auth/me` se valida en el navegador. Con sesión, el nombre de GitHub reemplaza al animal en cursores y lista (se actualiza sin reconectar); el color sigue siendo el local. Si la API vuelve con `?login=error`, se muestra un aviso y se limpia la URL. Para la CSP del 5.7: `img-src` tiene que permitir `avatars.githubusercontent.com`.
+- 2026-12-11: Hallazgo del usuario: sin conexión al sync no hay ningún aviso y se puede perder texto al recargar. Se agrega el paso 5.9 (estado de la conexión) y se propone hacerlo antes del 5.8: es un riesgo de pérdida de datos, es chico y la lógica (eventos del provider) sigue igual con Tiptap.
+- 2026-12-11: Revisión del login (5.4.6). Cubierto por pruebas: login correcto, state equivocado, callback sin cookies, cancelación en GitHub, code rechazado, open redirect, sesión anterior reemplazada, invitado, cookie alterada, sesión vencida, logout real y logout desde otro origen. Pendientes anotados para el 5.7 (no son fallas actuales): validar `iss` en el callback, límite de pedidos (rate limit) en `/auth/*`, limpiar sesiones vencidas también mientras la API corre (hoy solo al arrancar), y la CSP con `img-src` para los avatares.
