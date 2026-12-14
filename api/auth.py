@@ -10,7 +10,8 @@ Flujo:
                            crea la sesión (cookie) y vuelve a la página donde estaba.
 4. /auth/me              → dice quién soy (o invitado).
 5. /auth/logout (POST)   → borra la sesión de la base y la cookie.
-6. /auth/ws-token        → token corto para conectarse al sync (usuario o invitado).
+6. /auth/ws-token        → token corto para conectarse al sync, solo para documentos de la
+                           empresa de quien lo pide (etapa 7).
 """
 
 import logging
@@ -24,6 +25,7 @@ from fastapi.responses import RedirectResponse
 import oauth
 import ws_tokens
 from config import settings
+from organizations import claim_document, organization_for
 from sessions import SESSION_DURATION, create_session, delete_session, get_session_user
 from users import upsert_github_user
 
@@ -96,8 +98,16 @@ def read_ws_token(
     no_store(response)
     if not ws_tokens.is_valid_document_name(doc):
         raise HTTPException(status_code=400, detail="Nombre de documento inválido")
-    # Sin sesión (o con una vencida) el token es de invitado: puede editar igual.
+    # Sin sesión (o con una vencida) es invitado: en modo portfolio edita igual (empresa "Demo");
+    # en modo empresa no tiene empresa y no recibe token.
     user = get_session_user(session)
+    organization_id = organization_for(user)
+    if organization_id is None:
+        raise HTTPException(status_code=401, detail="Iniciá sesión para abrir documentos")
+    # El documento se registra para esta empresa si es nuevo. Si es de otra empresa: 404, el
+    # mismo error que si no existiera (no se revela que existe).
+    if not claim_document(doc, organization_id):
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
     token = ws_tokens.create_ws_token(api_secret=settings.api_secret, document_name=doc, user=user)
     return {"token": token}
 

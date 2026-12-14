@@ -1,17 +1,21 @@
-"""Usuarios que entran con GitHub (paso 5.4)."""
+"""Usuarios (paso 5.4: GitHub; etapa 7: empresas)."""
 
 from dataclasses import dataclass
 
-from database import get_connection
+from database import DEMO_ORGANIZATION, get_connection
+
+# Columnas que forman un User, en el mismo orden que la clase (las usan también las sesiones).
+USER_COLUMNS = "u.id, u.github_id, u.login, u.name, u.avatar_url, u.organization_id"
 
 
 @dataclass(frozen=True)
 class User:
     id: int
-    github_id: int
+    github_id: int | None
     login: str
     name: str | None
     avatar_url: str | None
+    organization_id: int
 
 
 def upsert_github_user(
@@ -21,16 +25,16 @@ def upsert_github_user(
     GitHub). Se busca por github_id, que nunca cambia."""
     with get_connection() as conn:
         row = conn.execute(
-            """
-            INSERT INTO users (github_id, login, name, avatar_url)
-            VALUES (%s, %s, %s, %s)
+            f"""
+            INSERT INTO users AS u (github_id, login, name, avatar_url, organization_id)
+            VALUES (%s, %s, %s, %s, (SELECT id FROM organizations WHERE name = %s))
             ON CONFLICT (github_id) DO UPDATE
                 SET login = EXCLUDED.login,
                     name = EXCLUDED.name,
                     avatar_url = EXCLUDED.avatar_url,
                     updated_at = now()
-            RETURNING id, github_id, login, name, avatar_url
+            RETURNING {USER_COLUMNS}
             """,
-            (github_id, login, name, avatar_url),
+            (github_id, login, name, avatar_url, DEMO_ORGANIZATION),
         ).fetchone()
     return User(*row)

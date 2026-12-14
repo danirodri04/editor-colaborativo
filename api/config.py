@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,6 +9,11 @@ class Settings(BaseSettings):
 
     database_url: str
     api_secret: str
+
+    # "portfolio" (por defecto): como hasta ahora, con invitados y login con GitHub.
+    # "empresa": servidor propio para varias empresas (etapa 7): sin invitados ni GitHub,
+    # login con usuario y contraseña, y cada empresa ve solo sus documentos.
+    app_mode: Literal["portfolio", "empresa"] = "portfolio"
 
     # Login con GitHub. SecretStr evita que el secreto aparezca si alguien imprime la
     # configuración o sale en un error: se ve como '**********'.

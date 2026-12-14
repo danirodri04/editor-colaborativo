@@ -85,7 +85,9 @@ async def write_document(name: str, request: Request):
     content = await request.body()
     if not content:
         raise HTTPException(status_code=400, detail="El cuerpo del pedido está vacío")
-    await run_in_threadpool(save_document, name, content)
+    # Solo se guardan documentos ya registrados para una empresa (al pedir el token).
+    if not await run_in_threadpool(save_document, name, content):
+        raise HTTPException(status_code=404, detail="Documento no registrado")
     # Historial (5.6): como mucho una versión automática cada 10 minutos.
     await run_in_threadpool(versions.save_auto_version_if_due, name, content)
     return Response(status_code=204)

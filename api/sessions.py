@@ -9,7 +9,7 @@ import secrets
 from datetime import timedelta
 
 from database import get_connection
-from users import User
+from users import USER_COLUMNS, User
 
 SESSION_DURATION = timedelta(days=7)
 
@@ -55,8 +55,8 @@ def get_session_user(token: str | None) -> User | None:
         return None
     with get_connection() as conn:
         row = conn.execute(
-            """
-            SELECT u.id, u.github_id, u.login, u.name, u.avatar_url
+            f"""
+            SELECT {USER_COLUMNS}
             FROM sessions AS s
             JOIN users AS u ON u.id = s.user_id
             WHERE s.token_hash = %s AND s.expires_at > now()
