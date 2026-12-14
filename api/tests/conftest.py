@@ -8,6 +8,7 @@ documentos que creó (y sus versiones).
 
 import pytest
 
+import versions
 from database import create_document, create_tables, get_connection
 from users import User, upsert_github_user
 
@@ -22,7 +23,10 @@ def delete_test_users() -> None:
 
 @pytest.fixture(scope="session", autouse=True)
 def tables():
+    # Las mismas tablas que crea la API al arrancar (main.lifespan). Con una base vacía (como en
+    # GitHub Actions) faltaba document_versions y fallaban las pruebas que guardan documentos.
     create_tables()
+    versions.create_versions_table()
     yield
     delete_test_users()
 
