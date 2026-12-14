@@ -2,18 +2,31 @@
 
 Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisiones está en `PLAN.md`.
 
-## Dónde quedamos (2026-12-11)
+## Dónde quedamos (2026-12-14)
 
-- Etapas 1 a 4: hechas (frontend, editor, colaboración en tiempo real, guardado en PostgreSQL).
-- Etapa 5 (casi terminada). Orden acordado: 5.4.6 → 5.9 → 5.8 → 5.5 → 5.6 → 5.7 (detalle en `PLAN.md`).
-  - [x] 5.1 Salas con links · [x] 5.2 Nombre y color · [x] 5.3 Interfaz shadcn/ui · [x] 5.4 Login con GitHub.
-  - [x] 5.9 Estado de la conexión · [x] 5.8 Editor Tiptap · [x] 5.5 Permisos en el sync · [x] 5.6 Historial.
-  - [x] 5.7.1 Encabezados de seguridad · [x] 5.7.2 `iss` y limpieza de sesiones · [ ] 5.7.3 revisión general.
-- Etapa 5 subida a GitHub por el usuario (2026-12-11). Desde acá, los commits nuevos quedan locales hasta que el usuario los suba.
-- Siguiente: etapa 6 (deploy, tests, README en inglés). Pendientes anotados para el deploy: límite de pedidos
-  en `/auth/*` e `/history/*`, `connect-src` y `NEXT_PUBLIC_SYNC_URL` con la dirección real del sync (`wss://`).
+- Etapas 1 a 5: hechas y subidas a GitHub. El proyecto **no** se publica en internet: corre en local.
+- La versión para empresas (etapa 7) se abandonó: está completa en la rama `empresa` (en GitHub). `main` volvió al modo de siempre (GitHub + invitados) con dos cosas traídas de esa etapa:
+  - Abrir un link nunca crea un documento: se crean solo con "Crear documento nuevo". Un link que no existe muestra "No encontramos este documento".
+  - Docker Compose para levantar todo con un solo comando (ver abajo).
+- La base de desarrollo conserva las tablas y columnas de empresas (ahora opcionales), así que la rama `empresa` todavía puede usarla. Backup previo al cambio: `backups/editor-antes-de-volver-a-portfolio-2026-12-14.dump` (no se sube a Git).
+- Siguiente: definir con el usuario el alcance de la etapa 6 (tests, README, post técnico).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
+
+## Levantar todo con Docker (opcional)
+
+Alternativa a las tres terminales de desarrollo. Usa su propia base (arranca vacía), no la de PostgreSQL instalada en Windows.
+
+1. Abrir Docker Desktop. Si la terminal no encuentra `docker`, abrir una nueva (está en la carpeta de Docker Desktop, `...\DockerDesktop\resources\bin`).
+2. Copiar `.env.example` (raíz) a `.env` y completar `POSTGRES_PASSWORD` y `API_SECRET` (`openssl rand -hex 32`). `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` son opcionales (sin ellos, solo invitados).
+3. Con los servidores de desarrollo apagados (usan los mismos puertos): `docker compose up -d --build` → http://localhost:3000.
+4. Apagar: `docker compose down` (los documentos quedan en el volumen). `docker compose down -v` borra también la base de Docker.
+
+Para probarlo con los servidores de desarrollo prendidos: poner `FRONTEND_PORT=3100` y `SYNC_PORT=1334` en el `.env` (el login con GitHub solo funciona en 3000).
+
+## Volver a la versión para empresas (si algún día hace falta)
+
+`git switch empresa`. Esa rama tiene su propio `PLAN.md`, `CONTINUAR.md` y `docs/instalacion.md`. Al arrancar, su API vuelve a completar y exigir `organization_id`. Después, para volver a `main`, hay que repetir el cambio de compatibilidad anotado en el registro de decisiones de `PLAN.md` (2026-12-14).
 
 ## Cómo funciona el login (5.4)
 

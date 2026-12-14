@@ -4,13 +4,14 @@ A real-time collaborative document editor: several people edit the same document
 
 The interface is in Spanish.
 
-**Status:** stages 1 to 5 are done (frontend, editor, real-time collaboration, persistence, interface and extras). Stage 6 (deployment, more tests, technical write-up) is pending. For now the app runs locally only.
+**Status:** stages 1 to 5 are done (frontend, editor, real-time collaboration, persistence, interface and extras). The app is not published on the internet: it runs locally, with the development servers or with Docker Compose. A multi-company version (private server over VPN) was built and then set aside; it lives in the [`empresa`](../../tree/empresa) branch.
 
 [Versión en español más abajo](#editor-colaborativo)
 
 ## Features
 
 - **Real-time collaboration:** shareable links (`/doc/<id>`), live cursors with each person's name and color, and a list of who is connected. Edits merge without conflicts thanks to a CRDT (Yjs).
+- **Links never create documents:** documents are created only with "Crear documento nuevo" (the server picks the id). An old or mistyped link shows "No encontramos este documento" (document not found) instead of opening an empty one.
 - **GitHub login and guest mode:** sign in with GitHub (OAuth with PKCE), or keep editing as a guest with a random animal name.
 - **Rich-text editor (Tiptap):** formatting toolbar with bold, italic, code, headings, lists and quotes. It is keyboard accessible, has shortcuts and works on mobile. Undo only reverts your own changes.
 - **Version history:** automatic versions (at most every 10 minutes) plus a "Guardar versión ahora" (save version now) button. You get a read-only preview, and restoring saves a copy of the current state first and can be undone with Ctrl+Z. The last 50 versions per document are kept. Saving and restoring require login, while guests can browse.
@@ -108,17 +109,28 @@ Open http://localhost:3000, click "Crear documento nuevo" (create new document) 
 - Sync: `cd sync` → `npm test`
 - Frontend: `cd frontend` → `npx tsc --noEmit`, `npm run lint`
 
+## Run everything with Docker (one command)
+
+An alternative to the three terminals. It uses its own PostgreSQL database (it starts empty), not the one installed on your computer.
+
+1. Copy `.env.example` (repository root) to `.env` and fill in `POSTGRES_PASSWORD` and `API_SECRET` (`openssl rand -hex 32`). `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are optional: without them you can only enter as a guest.
+2. `docker compose up -d --build`, then open http://localhost:3000.
+3. `docker compose down` stops it (documents stay in a Docker volume); `docker compose down -v` also deletes that database.
+
+Only the frontend (3000) and the sync server (1234) are published, and only on `127.0.0.1`. The database and the API stay inside Docker's network. Stop the development servers first, because they use the same ports (or set `FRONTEND_PORT` and `SYNC_PORT` in `.env`; GitHub login only works on 3000, the callback registered in the OAuth App).
+
 ---
 
 # Editor colaborativo
 
 Un editor de documentos colaborativo en tiempo real: varias personas editan el mismo documento a la vez, ven los cursores de las demás en vivo y nunca tienen conflictos de edición.
 
-**Estado:** etapas 1 a 5 terminadas (frontend, editor, colaboración en tiempo real, guardado, interfaz y extras). Falta la etapa 6 (publicación en internet, más pruebas y post técnico). Por ahora la app funciona solo en local.
+**Estado:** etapas 1 a 5 terminadas (frontend, editor, colaboración en tiempo real, guardado, interfaz y extras). La app no se publica en internet: funciona en local, con los servidores de desarrollo o con Docker Compose. Se hizo una versión para varias empresas (servidor propio por VPN) que después se dejó de lado; está en la rama [`empresa`](../../tree/empresa).
 
 ## Funciones
 
 - **Colaboración en tiempo real:** links para compartir (`/doc/<id>`), cursores en vivo con el nombre y el color de cada persona, y lista de quién está conectado. Los cambios se combinan sin conflictos gracias a un CRDT (Yjs).
+- **Un link nunca crea documentos:** se crean solo con "Crear documento nuevo" (el servidor elige el id). Un link viejo o mal copiado muestra "No encontramos este documento" en vez de abrir uno vacío.
 - **Login con GitHub y modo invitado:** se puede entrar con GitHub (OAuth con PKCE) o seguir editando como invitado, con un nombre de animal al azar.
 - **Editor de texto enriquecido (Tiptap):** barra de formato con negrita, cursiva, código, títulos, listas y cita. Se usa con teclado, tiene atajos y funciona en el celular. Deshacer solo revierte tus propios cambios.
 - **Historial de versiones:** versiones automáticas (como mucho cada 10 minutos) y "Guardar versión ahora". Hay vista previa de solo lectura, y al restaurar se guarda antes una copia del estado actual y se puede deshacer con Ctrl+Z. Se guardan las últimas 50 versiones por documento. Guardar y restaurar requieren sesión; los invitados pueden mirar.
@@ -215,3 +227,13 @@ Abrir http://localhost:3000, tocar "Crear documento nuevo" y compartir el link. 
 - API: `cd api` (con `.venv` activo) → `pytest`, `ruff check .`, `ruff format --check .`. Las pruebas usan la base de desarrollo, pero solo crean y borran sus propios datos de prueba.
 - Sync: `cd sync` → `npm test`
 - Frontend: `cd frontend` → `npx tsc --noEmit`, `npm run lint`
+
+## Levantar todo con Docker (un solo comando)
+
+Alternativa a las tres terminales. Usa su propia base PostgreSQL (arranca vacía), no la instalada en la computadora.
+
+1. Copiar `.env.example` (raíz del repositorio) a `.env` y completar `POSTGRES_PASSWORD` y `API_SECRET` (`openssl rand -hex 32`). `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` son opcionales: sin ellos solo se entra como invitado.
+2. `docker compose up -d --build` y abrir http://localhost:3000.
+3. `docker compose down` lo apaga (los documentos quedan en un volumen de Docker); `docker compose down -v` borra también esa base.
+
+Solo se publican el frontend (3000) y el sync (1234), y solo en `127.0.0.1`. La base y la API quedan dentro de la red de Docker. Antes hay que apagar los servidores de desarrollo, porque usan los mismos puertos (o cambiar `FRONTEND_PORT` y `SYNC_PORT` en `.env`; el login con GitHub solo funciona en 3000, el callback registrado en la OAuth App).

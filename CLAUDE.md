@@ -9,6 +9,9 @@
 - Servidor de sync: `cd sync && npm start` (ws://127.0.0.1:1234). Lee `sync/.env`; con `node index.js` solo, falla por falta de variables.
 - API: `cd api; .\.venv\Scripts\Activate.ps1; fastapi dev main.py` (PowerShell) (http://127.0.0.1:8000, docs en /docs)
 
+- Docker (alternativa a las tres terminales): `.env` en la raíz (plantilla `.env.example`) → `docker compose up -d --build` (http://localhost:3000). Usa otra base, distinta de la de desarrollo. Para probarlo sin cortar el desarrollo: un proyecto aparte (`-p editor-prueba`) con `FRONTEND_PORT`/`SYNC_PORT` distintos y `down -v` al final.
+- La versión para empresas está en la rama `empresa` (abandonada el 2026-12-14); `main` es el modo de siempre (GitHub + invitados).
+
 ## Estructura
 - `frontend/`: Next.js (App Router, sin `src`, páginas en `frontend/app`)
 - `sync/`: servidor Hocuspocus (Node.js) para la colaboración en tiempo real
