@@ -1,7 +1,8 @@
 """Preparación compartida por las pruebas.
 
 Las pruebas usan la base de desarrollo, pero solo tocan datos de prueba, que se reconocen así:
-- usuarios con github_id negativo (GitHub usa ids positivos, nunca chocan con uno real);
+- usuarios con github_id negativo (GitHub usa ids positivos, nunca chocan con uno real) o,
+  si tienen contraseña, con nombre de usuario "pytest-...";
 - documentos, versiones y empresas cuyo nombre empieza con "pytest-" (los documentos reales
   tienen nombres UUID y las empresas reales no empiezan así).
 Al terminar se borran solo esos datos de prueba.
@@ -22,7 +23,9 @@ TEST_PREFIX = "pytest-"
 def delete_test_users() -> None:
     # ON DELETE CASCADE borra también sus sesiones.
     with get_connection() as conn:
-        conn.execute("DELETE FROM users WHERE github_id < 0")
+        conn.execute(
+            "DELETE FROM users WHERE github_id < 0 OR username LIKE %s", (f"{TEST_PREFIX}%",)
+        )
 
 
 def delete_test_data() -> None:

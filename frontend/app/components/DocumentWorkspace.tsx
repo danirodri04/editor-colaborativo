@@ -1,9 +1,11 @@
 "use client";
 
-import { RiLockLine, RiWifiOffLine } from "@remixicon/react";
+import { RiLockLine, RiLoginBoxLine, RiWifiOffLine } from "@remixicon/react";
 import { useEffect, useState } from "react";
 
-import { displayNameFor } from "../lib/auth";
+import { buttonVariants } from "@/components/ui/button";
+
+import { displayNameFor, loginUrl } from "../lib/auth";
 import {
   type ConnectionTracker,
   connectionStateOf,
@@ -31,6 +33,10 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
   const [connection, setConnection] = useState<ConnectionTracker>(initialConnection);
   const { state } = useAuth();
   const displayName = state.status === "user" ? displayNameFor(state.user) : null;
+  // El editor se conecta recién cuando sabemos quién es la persona. En modo empresa, sin sesión
+  // no se conecta: no hay invitados (la API tampoco le daría el token).
+  const needsLogin = state.status === "guest" && state.mode === "empresa";
+  const canConnect = state.status !== "loading" && !needsLogin;
   const connectionState = connectionStateOf(connection);
   const pendingChanges = hasPendingChanges(connection);
 
@@ -50,7 +56,7 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
   return (
     <>
       <AppHeader>
-        <ConnectionIndicator state={connectionState} />
+        {canConnect && <ConnectionIndicator state={connectionState} />}
         <ConnectedUsers users={users} />
         <CopyLinkButton />
         <ThemeToggle />
@@ -86,14 +92,28 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
               </p>
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm">
-            <Editor
-              documentName={documentName}
-              displayName={displayName}
-              onUsersChange={setUsers}
-              onConnectionChange={setConnection}
-            />
-          </div>
+          {needsLogin && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+              <p className="text-muted-foreground">Iniciá sesión para abrir este documento.</p>
+              <a
+                href={loginUrl("empresa", `/doc/${documentName}`)}
+                className={buttonVariants({ size: "lg" })}
+              >
+                <RiLoginBoxLine data-icon="inline-start" />
+                Ingresar
+              </a>
+            </div>
+          )}
+          {canConnect && (
+            <div className="min-h-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm">
+              <Editor
+                documentName={documentName}
+                displayName={displayName}
+                onUsersChange={setUsers}
+                onConnectionChange={setConnection}
+              />
+            </div>
+          )}
         </div>
       </main>
     </>

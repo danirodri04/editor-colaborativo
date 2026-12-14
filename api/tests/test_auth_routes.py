@@ -138,10 +138,13 @@ def test_successful_login_creates_a_session(client, fake_github):
     me = client.get("/auth/me").json()
     assert me == {
         "authenticated": True,
+        "mode": "portfolio",
         "user": {
             "login": "octo-prueba",
             "name": "Octo Prueba",
             "avatar_url": "https://avatars.githubusercontent.com/u/1",
+            "role": "member",
+            "organization": "Demo",  # los usuarios de GitHub son de "Demo"
         },
     }
 
@@ -221,7 +224,7 @@ def test_login_replaces_a_previous_session(client, fake_github):
 
 def test_guest_without_cookie(client):
     response = client.get("/auth/me")
-    assert response.json() == {"authenticated": False, "user": None}
+    assert response.json() == {"authenticated": False, "mode": "portfolio", "user": None}
     assert response.headers["cache-control"] == "no-store"
 
 

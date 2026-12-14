@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from database import DEMO_ORGANIZATION, get_connection
 
 # Columnas que forman un User, en el mismo orden que la clase (las usan también las sesiones).
-USER_COLUMNS = "u.id, u.github_id, u.login, u.name, u.avatar_url, u.organization_id"
+USER_COLUMNS = "u.id, u.github_id, u.login, u.name, u.avatar_url, u.organization_id, u.role"
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,11 @@ class User:
     name: str | None
     avatar_url: str | None
     organization_id: int
+    role: str  # "admin" o "member"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
 
 def upsert_github_user(

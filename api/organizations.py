@@ -22,6 +22,14 @@ def get_organization_id(name: str) -> int | None:
     return row[0] if row else None
 
 
+def get_organization_name(organization_id: int) -> str | None:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT name FROM organizations WHERE id = %s", (organization_id,)
+        ).fetchone()
+    return row[0] if row else None
+
+
 def organization_for(user: User | None) -> int | None:
     """Empresa de quien hace el pedido, o None si no puede entrar a ningún documento."""
     if user is not None:

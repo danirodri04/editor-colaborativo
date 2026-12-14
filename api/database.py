@@ -79,6 +79,29 @@ def create_organizations(conn: psycopg.Connection) -> None:
         "CREATE INDEX IF NOT EXISTS documents_organization_idx "
         "ON documents (organization_id, updated_at DESC)"
     )
+    create_password_columns(conn)
+
+
+def create_password_columns(conn: psycopg.Connection) -> None:
+    """Login con usuario y contraseña (paso 7.2). Solo agrega columnas.
+
+    - username: único y en minúsculas; los usuarios de GitHub no tienen (NULL).
+    - password_hash: hash Argon2id (nunca la contraseña).
+    - role: "admin" administra los usuarios de su empresa; "member" solo edita.
+    - is_active: dar de baja no borra al usuario (sus versiones guardadas siguen siendo suyas).
+    - failed_logins / locked_until: bloqueo temporal después de varios intentos fallidos.
+    """
+    # Los usuarios con contraseña no tienen cuenta de GitHub.
+    conn.execute("ALTER TABLE users ALTER COLUMN github_id DROP NOT NULL")
+    for column in (
+        "username TEXT UNIQUE",
+        "password_hash TEXT",
+        "role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member'))",
+        "is_active BOOLEAN NOT NULL DEFAULT true",
+        "failed_logins INTEGER NOT NULL DEFAULT 0",
+        "locked_until TIMESTAMPTZ",
+    ):  # definiciones fijas, escritas acá
+        conn.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column}")
 
 
 def list_document_names() -> list[str]:

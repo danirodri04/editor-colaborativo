@@ -3,12 +3,13 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { type AuthUser, fetchCurrentUser, logoutRequest } from "../lib/auth";
+import { type AppMode, type AuthUser, fetchCurrentUser, logoutRequest } from "../lib/auth";
 
-type AuthState =
+// mode: "portfolio" (invitados y GitHub) o "empresa" (usuario y contraseña, sin invitados).
+export type AuthState =
   | { status: "loading" } // todavía no sabemos (el primer instante)
-  | { status: "guest" }
-  | { status: "user"; user: AuthUser };
+  | { status: "guest"; mode: AppMode }
+  | { status: "user"; mode: AppMode; user: AuthUser };
 
 type AuthContextValue = {
   state: AuthState;
@@ -33,8 +34,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false; // si el componente se desmonta antes de la respuesta, la ignoramos
-    fetchCurrentUser().then((user) => {
-      if (!cancelled) setState(user ? { status: "user", user } : { status: "guest" });
+    fetchCurrentUser().then(({ mode, user }) => {
+      if (cancelled) return;
+      setState(user ? { status: "user", mode, user } : { status: "guest", mode });
     });
     showLoginErrorFromUrl();
     return () => {
@@ -45,7 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await logoutRequest();
-      setState({ status: "guest" });
+      setState((current) =>
+        current.status === "loading" ? current : { status: "guest", mode: current.mode },
+      );
       toast.success("Cerraste sesión.");
     } catch {
       toast.error("No se pudo cerrar sesión. Probá de nuevo.");
