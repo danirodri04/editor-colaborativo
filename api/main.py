@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 import auth
+import doc_links
 import history
 import versions
 from database import (
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Editor colaborativo API", lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(doc_links.router)
 app.include_router(history.router)
 
 
@@ -85,7 +87,8 @@ async def write_document(name: str, request: Request):
     content = await request.body()
     if not content:
         raise HTTPException(status_code=400, detail="El cuerpo del pedido está vacío")
-    await run_in_threadpool(save_document, name, content)
+    if not await run_in_threadpool(save_document, name, content):
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
     # Historial (5.6): como mucho una versión automática cada 10 minutos.
     await run_in_threadpool(versions.save_auto_version_if_due, name, content)
     return Response(status_code=204)

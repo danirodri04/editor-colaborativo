@@ -2,22 +2,33 @@
 
 import { RiFileAddLine } from "@remixicon/react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
+import { createDocument } from "../lib/documents";
+
 export default function NewDocumentButton() {
   const router = useRouter();
+  const [creating, setCreating] = useState(false);
 
-  function createDocument() {
-    // Un identificador aleatorio y único: será el "nombre" del documento y parte del link.
-    const id = crypto.randomUUID();
-    router.push(`/doc/${id}`);
+  async function handleClick() {
+    setCreating(true);
+    // El servidor crea el documento y elige su nombre (un UUID); después vamos a su link.
+    const name = await createDocument();
+    if (name) {
+      router.push(`/doc/${name}`);
+    } else {
+      setCreating(false);
+      toast.error("No se pudo crear el documento. Probá de nuevo en un momento.");
+    }
   }
 
   return (
-    <Button size="lg" onClick={createDocument}>
+    <Button size="lg" onClick={handleClick} disabled={creating}>
       <RiFileAddLine data-icon="inline-start" />
-      Crear documento nuevo
+      {creating ? "Creando…" : "Crear documento nuevo"}
     </Button>
   );
 }

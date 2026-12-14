@@ -2,12 +2,13 @@
 
 Las pruebas usan la base de desarrollo, pero solo tocan usuarios de prueba con github_id
 negativo (GitHub usa ids positivos, así que nunca chocan con un usuario real). La tabla
-documents no se toca.
+documents solo se toca a través de la fixture `new_document`, que borra al terminar los
+documentos que creó (y sus versiones).
 """
 
 import pytest
 
-from database import create_tables, get_connection
+from database import create_document, create_tables, get_connection
 from users import User, upsert_github_user
 
 TEST_GITHUB_ID = -1
@@ -24,6 +25,21 @@ def tables():
     create_tables()
     yield
     delete_test_users()
+
+
+@pytest.fixture
+def new_document():
+    """Crea documentos de prueba con create_document y los borra al terminar la prueba."""
+    created: list[str] = []
+
+    def make() -> str:
+        created.append(create_document())
+        return created[-1]
+
+    yield make
+    with get_connection() as conn:
+        conn.execute("DELETE FROM document_versions WHERE document_name = ANY(%s)", (created,))
+        conn.execute("DELETE FROM documents WHERE name = ANY(%s)", (created,))
 
 
 @pytest.fixture

@@ -1,3 +1,5 @@
+import uuid
+
 import psycopg
 
 from config import settings
@@ -55,18 +57,32 @@ def get_document(name: str) -> bytes | None:
             "SELECT content FROM documents WHERE name = %s",
             (name,),
         ).fetchone()
-    return row[0] if row else None
+    # Un documento recién creado existe pero no tiene contenido: para el sync es "nuevo"
+    # (None), igual que si no existiera, y lo arranca vacío.
+    return row[0] if row and row[0] else None
 
 
-def save_document(name: str, content: bytes) -> None:
+def document_exists(name: str) -> bool:
     with get_connection() as conn:
-        conn.execute(
-            """
-            INSERT INTO documents (name, content)
-            VALUES (%s, %s)
-            ON CONFLICT (name) DO UPDATE
-                SET content = EXCLUDED.content,
-                    updated_at = now()
-            """,
-            (name, content),
-        )
+        row = conn.execute("SELECT 1 FROM documents WHERE name = %s", (name,)).fetchone()
+    return row is not None
+
+
+def create_document() -> str:
+    """Registra un documento nuevo, vacío, con un nombre que elige el servidor (UUID v4, 122 bits
+    al azar). Es la única forma de crear documentos: abrir un link nunca crea uno."""
+    name = str(uuid.uuid4())
+    with get_connection() as conn:
+        conn.execute("INSERT INTO documents (name, content) VALUES (%s, %s)", (name, b""))
+    return name
+
+
+def save_document(name: str, content: bytes) -> bool:
+    """Guarda el contenido de un documento que ya existe. Devuelve False si no existe: el
+    guardado nunca crea documentos (por ejemplo, uno que se borró mientras estaba abierto)."""
+    with get_connection() as conn:
+        updated = conn.execute(
+            "UPDATE documents SET content = %s, updated_at = now() WHERE name = %s",
+            (content, name),
+        ).rowcount
+    return updated == 1

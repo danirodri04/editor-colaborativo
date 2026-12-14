@@ -87,7 +87,7 @@ def test_unknown_kinds_are_rejected_by_the_database(doc_name):
 
 
 def test_saving_a_document_creates_an_auto_version(doc_name, client, monkeypatch):
-    monkeypatch.setattr(main, "save_document", lambda name, content: None)
+    monkeypatch.setattr(main, "save_document", lambda name, content: True)
     response = client.put(f"/documents/{doc_name}", content=b"estado", headers=internal_headers())
     assert response.status_code == 204
     assert [v["kind"] for v in versions.list_versions(doc_name)] == ["auto"]

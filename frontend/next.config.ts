@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/api/auth/:path*", destination: `${apiUrl}/auth/:path*` },
       { source: "/api/history/:path*", destination: `${apiUrl}/history/:path*` },
+      // Crear un documento (POST /api/doc) y saber si existe (GET /api/doc/{id}).
+      { source: "/api/doc", destination: `${apiUrl}/doc` },
+      { source: "/api/doc/:path*", destination: `${apiUrl}/doc/:path*` },
     ];
   },
   /* config options here */

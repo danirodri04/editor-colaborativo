@@ -134,23 +134,24 @@ def claims_from(response) -> dict:
     return ws_tokens.read_ws_token(response.json()["token"], api_secret=settings.api_secret)
 
 
-def test_route_gives_a_guest_token_without_session(client):
-    response = client.get("/auth/ws-token", params={"doc": "abc-1"})
+def test_route_gives_a_guest_token_without_session(client, new_document):
+    doc = new_document()
+    response = client.get("/auth/ws-token", params={"doc": doc})
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     claims = claims_from(response)
-    assert claims["sub"] == "guest" and claims["doc"] == "abc-1"
+    assert claims["sub"] == "guest" and claims["doc"] == doc
 
 
-def test_route_gives_a_user_token_with_session(client, test_user):
+def test_route_gives_a_user_token_with_session(client, test_user, new_document):
     client.cookies.set("session", create_session(test_user.id))
-    claims = claims_from(client.get("/auth/ws-token", params={"doc": "abc-1"}))
+    claims = claims_from(client.get("/auth/ws-token", params={"doc": new_document()}))
     assert claims["sub"] == f"user:{test_user.id}"
 
 
-def test_route_treats_a_tampered_session_as_guest(client):
+def test_route_treats_a_tampered_session_as_guest(client, new_document):
     client.cookies.set("session", "cookie-inventada")
-    claims = claims_from(client.get("/auth/ws-token", params={"doc": "abc-1"}))
+    claims = claims_from(client.get("/auth/ws-token", params={"doc": new_document()}))
     assert claims["sub"] == "guest"
 
 

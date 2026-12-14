@@ -24,6 +24,8 @@ from fastapi.responses import RedirectResponse
 import oauth
 import ws_tokens
 from config import settings
+from database import document_exists
+from security import require_same_origin
 from sessions import SESSION_DURATION, create_session, delete_session, get_session_user
 from users import upsert_github_user
 
@@ -96,6 +98,10 @@ def read_ws_token(
     no_store(response)
     if not ws_tokens.is_valid_document_name(doc):
         raise HTTPException(status_code=400, detail="Nombre de documento inválido")
+    # Abrir un link nunca crea un documento: solo se emite token para documentos que ya existen
+    # (se crean con POST /doc, desde "Crear documento nuevo").
+    if not document_exists(doc):
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
     # Sin sesión (o con una vencida) el token es de invitado: puede editar igual.
     user = get_session_user(session)
     token = ws_tokens.create_ws_token(api_secret=settings.api_secret, document_name=doc, user=user)
@@ -182,10 +188,7 @@ def github_callback(
 
 @router.post("/logout", status_code=204)
 def logout(request: Request, session: Annotated[str | None, Cookie()] = None) -> Response:
-    # Defensa extra contra CSRF (además de SameSite): el pedido tiene que venir de nuestra
-    # propia página. Los navegadores siempre mandan Origin en un POST.
-    if request.headers.get("origin") != settings.app_url:
-        raise HTTPException(status_code=403, detail="Origen no permitido")
+    require_same_origin(request)
     delete_session(session)
     response = no_store(Response(status_code=204))
     delete_private_cookie(response, SESSION_COOKIE)
