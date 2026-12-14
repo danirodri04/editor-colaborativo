@@ -13,7 +13,7 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 7.5 Instalación con Docker Compose (postgres, api, sync, frontend, Caddy con HTTPS interno y backups diarios). Guía: `docs/instalacion.md`.
   - En modo empresa, abrir un link nunca crea documentos: se crean solo con "Crear documento nuevo". Un documento de otra empresa muestra "No tenés acceso" y no se conecta al sync.
 - Commits locales de la etapa 7 (sin subir): `e1817e4`, `90cb7a9`, `2fa09a3`, `6adacb2`, `308c808`, `46d231d`, `8caa4fd` y el del 7.5. El push lo hace el usuario.
-- Docker: el comando `docker` está en `C:\Users\elpol\AppData\Local\Programs\DockerDesktop\resources\bin` (si una terminal vieja no lo encuentra, abrir una nueva).
+- Docker: el comando `docker` está en `%USERPROFILE%\AppData\Local\Programs\DockerDesktop\resources\bin` (si una terminal vieja no lo encuentra, abrir una nueva).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento (modo portfolio): http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
