@@ -5,8 +5,14 @@ const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
 // Dirección del servidor de sync (WebSocket). La usa el navegador; la CSP tiene que permitirla.
 const syncUrl = process.env.NEXT_PUBLIC_SYNC_URL ?? "ws://127.0.0.1:1234";
 const isDev = process.env.NODE_ENV === "development";
-// Dirección pública del sitio (en el deploy, con https). Localmente es http.
-const isHttps = (process.env.SITE_URL ?? "http://localhost:3000").startsWith("https://");
+// Dirección pública del sitio (en Docker, https://servidor). Localmente es http.
+const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
+const isHttps = siteUrl.startsWith("https://");
+// Si la dirección del sync es relativa ("/sync", detrás de Caddy), la CSP necesita la completa:
+// mismo servidor, con wss:// si el sitio es https.
+const syncUrlForCsp = syncUrl.startsWith("/")
+  ? `${siteUrl.replace(/^http/, "ws")}${syncUrl}`
+  : syncUrl;
 
 // Content Security Policy (paso 5.7), según la guía de CSP de Next ("Without Nonces"): los
 // nonces obligan a generar cada página en cada pedido y no funcionan con el armazón estático
@@ -24,7 +30,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https://avatars.githubusercontent.com",
   "font-src 'self'",
-  `connect-src 'self' ${syncUrl}`,
+  `connect-src 'self' ${syncUrlForCsp}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -45,6 +51,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // En Docker (NEXT_OUTPUT=standalone) Next arma una carpeta con solo lo necesario para correr
+  // en producción (server.js + las dependencias usadas). Localmente no se usa.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

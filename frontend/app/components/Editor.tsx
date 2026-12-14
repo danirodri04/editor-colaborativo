@@ -25,7 +25,10 @@ import DocumentEditor from "./DocumentEditor";
 
 type Awareness = NonNullable<HocuspocusProvider["awareness"]>;
 
-// Dirección del servidor de sync; en el deploy se cambia con NEXT_PUBLIC_SYNC_URL.
+import { resolveSyncUrl } from "../lib/sync-url";
+
+// Dirección del servidor de sync; se cambia con NEXT_PUBLIC_SYNC_URL. En Docker es "/sync"
+// (relativa): el navegador la completa con su propio origen (wss://servidor/sync).
 const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL ?? "ws://127.0.0.1:1234";
 
 // Lo que necesita el editor de texto: el documento compartido, la conexión y quién soy.
@@ -88,7 +91,7 @@ export default function Editor({
 
     const ydoc = new Y.Doc();
     const provider = new HocuspocusProvider({
-      url: SYNC_URL,
+      url: resolveSyncUrl(SYNC_URL, window.location),
       name: documentName,
       document: ydoc,
       // Se llama en cada conexión y reconexión: siempre un token nuevo (dura 1 minuto).

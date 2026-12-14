@@ -1,0 +1,108 @@
+# Editor colaborativo: instalación para el servidor de la empresa (etapa 7.5).
+# Uso: copiar .env.example a .env, completarlo y correr `docker compose up -d --build`.
+# Guía completa: docs/instalacion.md.
+#
+# Desde afuera solo se entra por Caddy (puertos 80 y 443). La base, la API, el sync y el
+# frontend quedan en la red interna de Docker y no publican puertos.
+
+name: editor
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: editor
+      POSTGRES_DB: editor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+    volumes:
+      # Desde PostgreSQL 18 la imagen oficial pide montar /var/lib/postgresql (no .../data).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U editor -d editor"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://editor:${POSTGRES_PASSWORD}@postgres:5432/editor
+      API_SECRET: ${API_SECRET:?Falta API_SECRET en .env}
+      APP_MODE: empresa
+      APP_URL: https://${SITE_HOST:?Falta SITE_HOST en .env}
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  sync:
+    build: ./sync
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+      API_SECRET: ${API_SECRET}
+      SYNC_HOST: 0.0.0.0
+    depends_on:
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        SITE_URL: https://${SITE_HOST}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # /data guarda la autoridad certificante interna: si se pierde, hay que volver a
+      # instalar el certificado raíz en todas las computadoras.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+      - sync
+
+  backup:
+    image: postgres:19
+    restart: unless-stopped
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: editor
+      PGDATABASE: editor
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-03}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+    volumes:
+      - ./deploy/backup.sh:/scripts/backup.sh:ro
+      - ./deploy/restore.sh:/scripts/restore.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

@@ -90,7 +90,9 @@ async function authenticate({ token, documentName }) {
 }
 
 const server = new Server({
-  address: "127.0.0.1", // Solo conexiones desde esta misma computadora (se revisa en el deploy).
+  // Por defecto, solo conexiones desde esta misma computadora. En Docker se usa SYNC_HOST=0.0.0.0
+  // dentro de la red interna de los contenedores (de afuera solo se entra por Caddy).
+  address: process.env.SYNC_HOST ?? "127.0.0.1",
   port: 1234,
   onAuthenticate: authenticate,
   onStateless: createStatelessHandler({ saveVersion }),

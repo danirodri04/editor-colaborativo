@@ -10,9 +10,10 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - [x] 7.2 Login con usuario y contraseña (Argon2id, bloqueo de 15 min tras 5 intentos) con `APP_MODE=empresa`.
   - [x] 7.3 Administración: `python manage.py crear-empresa` y la pantalla `/admin`.
   - [x] 7.4 "Mis documentos" en el inicio (modo empresa), con el título de cada documento.
-  - [ ] 7.5 Instalación con Docker Compose: **frenado porque Docker no está instalado** en esta computadora.
-    Para seguir: instalar Docker Desktop (con WSL 2), reiniciar, verificar con `docker version` y pedirle a Claude que siga con el 7.5.
-- Commits locales de la etapa 7 (sin subir): `e1817e4`, `90cb7a9`, `2fa09a3`, `6adacb2`, `308c808`.
+  - [x] 7.5 Instalación con Docker Compose (postgres, api, sync, frontend, Caddy con HTTPS interno y backups diarios). Guía: `docs/instalacion.md`.
+  - En modo empresa, abrir un link nunca crea documentos: se crean solo con "Crear documento nuevo". Un documento de otra empresa muestra "No tenés acceso" y no se conecta al sync.
+- Commits locales de la etapa 7 (sin subir): `e1817e4`, `90cb7a9`, `2fa09a3`, `6adacb2`, `308c808`, `46d231d`, `8caa4fd` y el del 7.5. El push lo hace el usuario.
+- Docker: el comando `docker` está en `C:\Users\elpol\AppData\Local\Programs\DockerDesktop\resources\bin` (si una terminal vieja no lo encuentra, abrir una nueva).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento (modo portfolio): http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
@@ -26,6 +27,18 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
 5. Crear documentos y verlos en "Mis documentos". Para comprobar el aislamiento, crear otra empresa con
    `manage.py` y verificar que su usuario no ve ni puede abrir los documentos de la primera.
 6. En modo empresa, una sesión de GitHub no vale: al volver al modo portfolio hay que ingresar con GitHub de nuevo.
+
+## Probar la instalación con Docker (7.5)
+
+Sin tocar la base de desarrollo: un proyecto de Compose aparte, con su propio `.env` de prueba.
+
+1. Copiar `.env.example` a un archivo de prueba y completar `SITE_HOST=localhost`, `POSTGRES_PASSWORD` y `API_SECRET` (valores al azar).
+2. `docker compose -p editor-prueba --env-file <archivo> up -d --build` y ver `docker compose -p editor-prueba ps`.
+3. Certificado: `docker compose -p editor-prueba cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt` (ver `docs/instalacion.md` para instalarlo).
+4. Empresa: `docker compose -p editor-prueba exec api python manage.py crear-empresa "Prueba" --admin ana`.
+5. Entrar a https://localhost. Al terminar: `docker compose -p editor-prueba down -v` (el `-v` borra los volúmenes **de ese proyecto de prueba**; nunca usarlo en el servidor real).
+
+Los puertos 80 y 443 tienen que estar libres. El desarrollo local (`npm run dev`, `fastapi dev`) sigue igual que siempre.
 
 ## Cómo funciona el login (5.4)
 

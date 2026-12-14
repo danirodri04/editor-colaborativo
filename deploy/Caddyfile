@@ -1,0 +1,19 @@
+# Caddy: única puerta de entrada (HTTPS). SITE_HOST sale del .env (por ejemplo editor.empresa.local).
+{$SITE_HOST} {
+	# Certificado firmado por la autoridad certificante interna de Caddy (red privada, sin
+	# internet). Cada computadora tiene que confiar en su certificado raíz: ver docs/instalacion.md.
+	tls internal
+
+	# El sync (WebSocket) en /sync. handle_path saca el prefijo antes de pasarlo al contenedor.
+	# reverse_proxy pasa los WebSocket sin configuración extra.
+	handle_path /sync* {
+		reverse_proxy sync:1234
+	}
+
+	# Todo lo demás va al frontend (Next), que a su vez pasa /api/auth, /api/history y /api/org
+	# a la API. La API no se expone directamente.
+	handle {
+		encode zstd gzip
+		reverse_proxy frontend:3000
+	}
+}
