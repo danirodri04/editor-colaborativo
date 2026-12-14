@@ -9,7 +9,9 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
   - Abrir un link nunca crea un documento: se crean solo con "Crear documento nuevo". Un link que no existe muestra "No encontramos este documento".
   - Docker Compose para levantar todo con un solo comando (ver abajo).
 - La base de desarrollo conserva las tablas y columnas de empresas (ahora opcionales), así que la rama `empresa` todavía puede usarla. Backup previo al cambio: `backups/editor-antes-de-volver-a-portfolio-2026-12-14.dump` (no se sube a Git).
-- Siguiente: definir con el usuario el alcance de la etapa 6 (tests, README, post técnico).
+- **Proyecto cerrado como portfolio (etapa 6, 2026-12-14):** GitHub Actions corre todas las pruebas en cada push (ícono en el README), el README final tiene GIF, capturas y Docker en un comando, y se probó desde un clon limpio.
+- Si una corrida de CI falla: GitHub → pestaña Actions → la corrida en rojo → el trabajo y el paso que fallaron. Para reproducir el trabajo de la API con una base vacía: un `postgres:19` descartable en Docker y `pytest` con su `DATABASE_URL` (ver el registro de decisiones del 2026-12-14).
+- Pendiente (lo hace el usuario en GitHub): sacar "(in development)" / "(en desarrollo)" de la descripción y sumar los topics `docker` y `github-actions`.
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
@@ -18,7 +20,7 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
 Alternativa a las tres terminales de desarrollo. Usa su propia base (arranca vacía), no la de PostgreSQL instalada en Windows.
 
 1. Abrir Docker Desktop. Si la terminal no encuentra `docker`, abrir una nueva (está en la carpeta de Docker Desktop, `...\DockerDesktop\resources\bin`).
-2. Copiar `.env.example` (raíz) a `.env` y completar `POSTGRES_PASSWORD` y `API_SECRET` (`openssl rand -hex 32`). `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` son opcionales (sin ellos, solo invitados).
+2. Crear el `.env` de la raíz con dos claves al azar (el comando para Git Bash y el de PowerShell están en el README), o copiar `.env.example` y completarlo a mano. `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` son opcionales (sin ellos, solo invitados).
 3. Con los servidores de desarrollo apagados (usan los mismos puertos): `docker compose up -d --build` → http://localhost:3000.
 4. Apagar: `docker compose down` (los documentos quedan en el volumen). `docker compose down -v` borra también la base de Docker.
 
@@ -84,7 +86,8 @@ Cada uno en su propia terminal (PowerShell). **Orden: primero la API, después e
 
 Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .`, `ruff format --check .` y `pytest` (las pruebas usan la base de desarrollo, pero solo crean y borran usuarios de prueba con `github_id` negativo y versiones de documentos `pytest-...`).
 Revisar el sync: `cd sync` → `npm test`.
-Revisar el frontend: `cd frontend` → `npx tsc --noEmit` y `npm run lint`.
+Revisar el frontend: `cd frontend` → `npx next typegen`, `npx tsc --noEmit` y `npm run lint` (y `npm run build`).
+Lo mismo corre GitHub Actions en cada push (`.github/workflows/ci.yml`).
 Probar la versión de producción (encabezados de seguridad sin `unsafe-eval`): `cd frontend` → `npx next build` → `npx next start -p 3100` (otro puerto, así no choca con `npm run dev`).
 
 Probar la base de datos: `psql -U editor_app -d editor -h localhost` (salir con `\q`).
