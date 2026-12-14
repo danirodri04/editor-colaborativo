@@ -61,6 +61,21 @@ def claim_document(name: str, organization_id: int) -> bool:
     return row is not None and row[0] == organization_id
 
 
+def list_documents(organization_id: int, limit: int = 500) -> list[tuple]:
+    """Documentos de la empresa con contenido (los registrados pero nunca escritos no
+    aparecen), del más reciente al más viejo. Devuelve (name, title, updated_at)."""
+    with get_connection() as conn:
+        return conn.execute(
+            """
+            SELECT name, title, updated_at FROM documents
+            WHERE organization_id = %s AND length(content) > 0
+            ORDER BY updated_at DESC
+            LIMIT %s
+            """,
+            (organization_id, limit),
+        ).fetchall()
+
+
 def document_belongs_to(name: str, organization_id: int) -> bool:
     """Solo lee: sirve para rutas que no crean documentos (por ejemplo, el historial)."""
     with get_connection() as conn:

@@ -2,6 +2,7 @@ import { Server } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 
 import { signingKey, verifyWsToken } from "./auth.js";
+import { documentTitle } from "./title.js";
 import { createStatelessHandler } from "./versions.js";
 
 const API_URL = process.env.API_URL;
@@ -40,12 +41,15 @@ async function loadDocument({ documentName }) {
 }
 
 // Hocuspocus la llama después de cada cambio (con debounce: 2 s, máximo 10 s).
-async function saveDocument({ documentName, state }) {
+// Además de los bytes, manda el título (primera línea con texto) para "Mis documentos" (7.4).
+// Va codificado con encodeURIComponent porque los encabezados HTTP solo admiten ASCII.
+async function saveDocument({ documentName, state, document }) {
   const response = await fetch(documentUrl(documentName), {
     method: "PUT",
     headers: {
       "X-API-Secret": API_SECRET,
       "Content-Type": "application/octet-stream",
+      "X-Document-Title": encodeURIComponent(documentTitle(document)),
     },
     body: state,
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

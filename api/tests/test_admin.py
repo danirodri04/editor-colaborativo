@@ -7,15 +7,18 @@ se borran al terminar (conftest.py).
 import argparse
 import uuid
 from dataclasses import dataclass
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
 
+import main
 import manage
 import org_users
 from config import settings
 from database import get_connection
 from main import app
+from organizations import claim_document
 from sessions import create_session, get_session_user
 
 ADMIN_PASSWORD = "frase del administrador"  # inventada
@@ -252,3 +255,83 @@ def test_reset_password_follows_the_rules(companies):
         f"/org/users/{first.member_id}/password", json={"password": "corta"}
     )
     assert response.status_code == 400
+
+
+# --- Mis documentos (paso 7.4) ---
+
+
+def internal_headers(title: str | None = None) -> dict:
+    # La clave interna sale de la configuración y nunca se imprime.
+    headers = {"X-API-Secret": settings.api_secret, "Content-Type": "application/octet-stream"}
+    if title is not None:
+        headers["X-Document-Title"] = quote(title)
+    return headers
+
+
+def write(name: str, content: bytes = b"\x01contenido", title: str | None = None) -> int:
+    response = TestClient(app).put(
+        f"/documents/{name}", content=content, headers=internal_headers(title)
+    )
+    return response.status_code
+
+
+def stored_title(name: str) -> str | None:
+    with get_connection() as conn:
+        return conn.execute("SELECT title FROM documents WHERE name = %s", (name,)).fetchone()[0]
+
+
+def new_document(org_id: int) -> str:
+    name = f"pytest-doc-{uuid.uuid4()}"
+    assert claim_document(name, org_id)
+    return name
+
+
+def test_the_sync_saves_the_title_with_the_content(companies):
+    name = new_document(companies[0].org_id)
+    assert write(name, title="Presupuesto 2027 · versión ñ") == 204
+    assert stored_title(name) == "Presupuesto 2027 · versión ñ"
+    assert write(name) == 204  # sin título (un sync viejo): queda el anterior
+    assert stored_title(name) == "Presupuesto 2027 · versión ñ"
+
+
+def test_titles_are_cleaned():
+    assert main.clean_title(None) is None
+    assert main.clean_title(quote("  Hola\n\tmundo\x00 ")) == "Hola mundo"
+    assert main.clean_title(quote("x" * 500)) == "x" * main.MAX_TITLE_LENGTH
+    assert main.clean_title("%E0%A4%A") is not None  # mal codificado: no rompe
+
+
+def test_members_see_only_the_documents_of_their_company(companies):
+    first, second = companies
+    mine = new_document(first.org_id)
+    write(mine, title="Documento de la primera")
+    never_written = new_document(first.org_id)
+    other = new_document(second.org_id)
+    write(other, title="Secreto de la segunda")
+
+    response = client_for(first.member_id).get("/org/documents")
+    assert response.status_code == 200
+    names = [doc["name"] for doc in response.json()]
+    assert mine in names
+    assert never_written not in names  # registrado pero vacío: todavía no es un documento
+    assert other not in names and "Secreto de la segunda" not in response.text
+    doc = next(doc for doc in response.json() if doc["name"] == mine)
+    assert doc["title"] == "Documento de la primera" and doc["updated_at"]
+
+    assert client_for(second.member_id).get("/org/documents").json()[0]["name"] == other
+
+
+def test_the_newest_documents_come_first(companies):
+    first, _ = companies
+    old, new = new_document(first.org_id), new_document(first.org_id)
+    write(old)
+    write(new)
+    names = [doc["name"] for doc in client_for(first.member_id).get("/org/documents").json()]
+    assert names.index(new) < names.index(old)
+
+
+def test_document_list_needs_a_session_in_company_mode(companies, monkeypatch):
+    assert TestClient(app).get("/org/documents").status_code == 401
+    monkeypatch.setattr(settings, "app_mode", "portfolio")
+    # En portfolio no hay lista: los documentos se comparten por link, no se listan.
+    assert client_for(companies[0].member_id).get("/org/documents").status_code == 404

@@ -80,6 +80,8 @@ def create_organizations(conn: psycopg.Connection) -> None:
         "ON documents (organization_id, updated_at DESC)"
     )
     create_password_columns(conn)
+    # Título para "Mis documentos" (paso 7.4): la primera línea con texto, la calcula el sync.
+    conn.execute("ALTER TABLE documents ADD COLUMN IF NOT EXISTS title TEXT")
 
 
 def create_password_columns(conn: psycopg.Connection) -> None:
@@ -121,12 +123,16 @@ def get_document(name: str) -> bytes | None:
     return row[0] if row and row[0] else None
 
 
-def save_document(name: str, content: bytes) -> bool:
-    """Guarda el contenido. Devuelve False si el documento no está registrado: los documentos
-    se crean solo al pedir el token (ahí se les asigna la empresa), nunca desde acá."""
+def save_document(name: str, content: bytes, title: str | None = None) -> bool:
+    """Guarda el contenido (y el título, si vino). Devuelve False si el documento no está
+    registrado: los documentos se crean solo al pedir el token (ahí se les asigna la empresa),
+    nunca desde acá."""
     with get_connection() as conn:
         cursor = conn.execute(
-            "UPDATE documents SET content = %s, updated_at = now() WHERE name = %s",
-            (content, name),
+            """
+            UPDATE documents SET content = %s, title = COALESCE(%s, title), updated_at = now()
+            WHERE name = %s
+            """,
+            (content, title, name),
         )
     return cursor.rowcount == 1

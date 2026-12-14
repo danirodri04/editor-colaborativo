@@ -6,15 +6,21 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 
 import { useAuth } from "./AuthProvider";
+import CompanyDocuments from "./CompanyDocuments";
 import NewDocumentButton from "./NewDocumentButton";
 
 // Contenido de la página de inicio según el modo (etapa 7).
 // - portfolio: la presentación de siempre, con "Crear documento nuevo" (también para invitados).
-// - empresa: sin sesión, solo la invitación a ingresar (no hay invitados).
+// - empresa: sin sesión, solo la invitación a ingresar (no hay invitados); con sesión, la lista
+//   "Mis documentos" de la empresa (paso 7.4).
 export default function HomeContent() {
   const { state } = useAuth();
 
   if (state.status === "loading") return null;
+
+  if (state.mode === "empresa" && state.status === "user") {
+    return <CompanyDocuments organization={state.user.organization} />;
+  }
 
   if (state.mode === "empresa" && state.status === "guest") {
     return (

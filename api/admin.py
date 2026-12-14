@@ -5,6 +5,8 @@ Rutas para el administrador de cada empresa (el navegador llega por `/api/org/*`
 - POST /org/users                     → crea un usuario (la contraseña la escribe el admin).
 - POST /org/users/{id}/deactivate     → lo da de baja y cierra sus sesiones.
 - POST /org/users/{id}/password       → le pone una contraseña nueva y cierra sus sesiones.
+- GET  /org/documents                 → documentos de la empresa ("Mis documentos", paso 7.4).
+                                        Esta la puede usar cualquier usuario de la empresa.
 
 Controles, en este orden: solo existen en modo empresa (404 en portfolio), hace falta sesión
 (401) de un administrador (403), los pedidos que cambian algo tienen que venir de nuestra página
@@ -19,6 +21,7 @@ from pydantic import BaseModel, Field
 
 import org_users
 from auth import check_same_origin, no_store, require_mode
+from organizations import list_documents
 from passwords import MAX_PASSWORD_LENGTH
 from sessions import get_session_user
 from users import User
@@ -28,16 +31,21 @@ router = APIRouter(prefix="/org", tags=["administración"])
 NOT_FOUND = HTTPException(status_code=404, detail="Usuario no encontrado")
 
 
-def current_admin(session: Annotated[str | None, Cookie()] = None) -> User:
+def current_member(session: Annotated[str | None, Cookie()] = None) -> User:
     require_mode("empresa")
     user = get_session_user(session)
     if user is None:
         raise HTTPException(status_code=401, detail="Iniciá sesión")
+    return user
+
+
+def current_admin(user: Annotated[User, Depends(current_member)]) -> User:
     if not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo para administradores")
     return user
 
 
+Member = Annotated[User, Depends(current_member)]
 Admin = Annotated[User, Depends(current_admin)]
 
 
@@ -100,3 +108,13 @@ def reset_password(admin: Admin, request: Request, user_id: int, data: NewPasswo
         raise HTTPException(status_code=400, detail=str(error)) from error
     if not changed:
         raise NOT_FOUND
+
+
+@router.get("/documents")
+def list_company_documents(user: Member, response: Response) -> list[dict]:
+    # Siempre la empresa de la sesión: el navegador no puede pedir la lista de otra.
+    no_store(response)
+    return [
+        {"name": name, "title": title or None, "updated_at": updated_at.isoformat()}
+        for name, title, updated_at in list_documents(user.organization_id)
+    ]
