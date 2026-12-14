@@ -2,6 +2,12 @@
 
 Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisiones está en `PLAN.md`.
 
+## Proyecto terminado (2026-12-14)
+
+El proyecto está **terminado como portfolio**. El resumen de lo hecho, lo que quedó en la rama `empresa` y las mejoras posibles (sin implementar) están en `PLAN.md`, sección "Proyecto terminado". Para prepararte para entrevistas: `ENTREVISTAS.md` y `APRENDIZAJE.md` (solo locales, no se suben).
+
+Para mostrarlo: `docker compose up -d --build` (ver README) o las tres terminales de desarrollo (abajo).
+
 ## Dónde quedamos (2026-12-14)
 
 - Etapas 1 a 5: hechas y subidas a GitHub. El proyecto **no** se publica en internet: corre en local.
@@ -11,7 +17,7 @@ Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisio
 - La base de desarrollo conserva las tablas y columnas de empresas (ahora opcionales), así que la rama `empresa` todavía puede usarla. Backup previo al cambio: `backups/editor-antes-de-volver-a-portfolio-2026-12-14.dump` (no se sube a Git).
 - **Proyecto cerrado como portfolio (etapa 6, 2026-12-14):** GitHub Actions corre todas las pruebas en cada push (ícono en el README), el README final tiene GIF, capturas y Docker en un comando, y se probó desde un clon limpio.
 - Si una corrida de CI falla: GitHub → pestaña Actions → la corrida en rojo → el trabajo y el paso que fallaron. Para reproducir el trabajo de la API con una base vacía: un `postgres:19` descartable en Docker y `pytest` con su `DATABASE_URL` (ver el registro de decisiones del 2026-12-14).
-- Pendiente (lo hace el usuario en GitHub): sacar "(in development)" / "(en desarrollo)" de la descripción y sumar los topics `docker` y `github-actions`.
+- Descripción y topics del repo actualizados (sin "en desarrollo"; con `docker` y `github-actions`).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
 - Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
@@ -116,7 +122,7 @@ Después copiar `api/.env.example` → `api/.env` y `sync/.env.example` → `syn
 
 ## Para retomar con Claude
 
-Decile: "Leé `CONTINUAR.md` y `PLAN.md` y seguimos con el paso siguiente".
+Si algún día se retoma (por ejemplo, para una de las mejoras de `PLAN.md`), decile: "Leé `CONTINUAR.md` y `PLAN.md` y seguimos con [la mejora]".
 Claude escribe el código y corre las pruebas, explicando todo. `APRENDIZAJE.md` (solo local) tiene los conceptos para estudiar.
 
 Las contraseñas de `postgres` y `editor_app` **no** están en el repo. La de `editor_app` va en `api/.env` (ya creado, ignorado por Git); la plantilla sin contraseña es `api/.env.example`.

@@ -30,8 +30,44 @@ Aplicación web donde varias personas editan el mismo documento a la vez, viendo
 - Commits chicos y claros
 - Anoto lo aprendido en notas.md
 
+## Proyecto terminado (2026-12-14)
+
+**Estado: terminado como portfolio.** No se publica en internet: se prueba en local con `docker compose up -d --build` (ver README). No hay trabajo pendiente; lo de abajo son ideas, no tareas.
+
+### Resumen de lo hecho
+- **Colaboración en tiempo real:** Tiptap 3 sobre Yjs (CRDT), sincronizado por WebSocket con un servidor Hocuspocus. Cursores con nombre y color, lista de conectados, deshacer que solo revierte los cambios propios.
+- **Guardado:** Hocuspocus carga y guarda el estado binario de Yjs a través de la API (FastAPI, con `X-API-Secret`) en PostgreSQL. Un link nunca crea documentos: se crean solo con "Crear documento nuevo".
+- **Login:** OAuth con GitHub (state, PKCE S256 y control de `iss`) con sesión propia (cookie `HttpOnly`, hash SHA-256 en la base). Modo invitado con nombre de animal.
+- **Acceso al sync:** JWT de 1 minuto atado al documento, con la clave derivada por HKDF.
+- **Historial de versiones:** automáticas y manuales, vista previa y restaurar (se puede deshacer).
+- **Estado de la conexión:** indicador, aviso sin conexión y `beforeunload`.
+- **Seguridad del frontend:** CSP y encabezados de seguridad.
+- **Calidad:** pytest (96), pruebas del sync (19), ruff, tsc, ESLint y build. GitHub Actions corre todo en cada push y construye las imágenes de Docker.
+- **Entrega:** Docker Compose en un comando, README en inglés y español con GIF, capturas y diagrama, probado desde un clon limpio.
+- **Historial de Git:** 67+ commits chicos con mensajes en inglés y resumen en español, sin reescribir lo subido.
+
+### Lo que quedó en la rama `empresa`
+Versión para varias empresas, abandonada el 2026-12-14 y completa en GitHub:
+- Una sola instalación por VPN con varias empresas (`organizations`) y datos separados por empresa.
+- Login con usuario y contraseña (Argon2id y bloqueo temporal tras varios intentos fallidos).
+- Pantalla de administración por empresa.
+- "Mis documentos" con título.
+- Docker con Caddy (HTTPS con su propia autoridad certificante) y backups diarios con prueba de restauración.
+- `docs/instalacion.md`.
+
+De ahí se trajeron a `main` Docker Compose (simplificado) y la regla "un link nunca crea documentos". La base de desarrollo quedó compatible con las dos ramas.
+
+### Posibles mejoras futuras (no implementadas)
+- **Permisos por documento:** dueño, editores y solo lectura. Hoy quien tiene el link puede editar.
+- **Identidad en el sync:** que el sync se entere al iniciar sesión sin reconectar. Hoy sigue viendo "invitado" hasta reconectar; importaría con permisos.
+- **Pruebas del frontend dentro del repo:** unitarias de `lib/` y de punta a punta con Playwright en CI. Hoy CI corre tsc, lint y build, y las pruebas de punta a punta se hicieron con scripts aparte.
+- **Límite de tamaño:** para el guardado (`PUT /documents`) y los mensajes del WebSocket. Hoy existe solo para las versiones (5 MB).
+- **Base de datos:** pool de conexiones (psycopg_pool) y migraciones con Alembic en vez de `CREATE TABLE IF NOT EXISTS`.
+- **Si algún día se publica:** HTTPS/`wss`, límite de pedidos en el borde y CSP con hashes cuando Next los estabilice.
+- **Modo sin conexión real:** con `y-indexeddb`, resolviendo antes el problema de las computadoras compartidas.
+
 ## Estado actual
-- 2026-12-14: **proyecto cerrado como portfolio** (etapa 6). GitHub Actions corre todas las pruebas en cada push (en verde), el README final (inglés y español) tiene GIF, capturas, diagrama y Docker en un comando, y `docker compose up` se probó desde un clon limpio de GitHub. Pendiente del usuario: descripción y topics del repo en GitHub (sin `gh` en esta máquina).
+- 2026-12-14: **proyecto terminado** (ver "Proyecto terminado" arriba). Etapa 6 cerrada: GitHub Actions en verde, README final, prueba desde un clon limpio, y descripción y topics del repo actualizados por el usuario.
 - 2026-12-14: el proyecto vuelve a ser de portfolio (login con GitHub + invitados). La versión para empresas (etapa 7) quedó en la rama `empresa`. De ella se conservaron en `main`, adaptados al modo de siempre: Docker Compose y la regla "abrir un link nunca crea un documento". La base se dejó compatible sin perder datos (ver registro de decisiones).
 - Etapa 1 (base del frontend): hecha.
 - Etapa 2 (editor CodeMirror): hecha. Componente en `frontend/app/components/Editor.tsx`.
@@ -183,3 +219,4 @@ y `@hocuspocus/server` en `sync/`.
 - 2026-12-14: **README final**: inglés y español, con qué es, funciones, GIF y capturas, diagrama de arquitectura en Mermaid (GitHub lo dibuja), Docker en un comando (el `.env` se genera con dos claves al azar: una línea para bash y otra para PowerShell, las dos probadas), login con GitHub opcional, decisiones técnicas y de seguridad, desarrollo sin Docker y las mismas pruebas que corre CI.
 - 2026-12-14: **Prueba desde un clon limpio de GitHub:** siguiendo solo el README, `docker compose up -d --build` levantó los 4 servicios; la prueba de punta a punta pasó 13/13 (crear como invitado, Origin ajeno rechazado, link inexistente sin crear nada, dos invitados en vivo, reconexión, historial); los documentos sobreviven a `down`/`up`; los encabezados de seguridad están; solo se publican 3000 y 1234, en `127.0.0.1`. Se borró todo al terminar. La base de desarrollo quedó idéntica (misma huella: 14 documentos, 4 versiones, 3 usuarios).
 - 2026-12-14: **Descripción y topics del repo:** no se pudieron cambiar desde la terminal (no está instalado `gh` y la API de GitHub pide autenticación). Los cambia el usuario en GitHub (engranaje de "About").
+- 2026-12-14: **Proyecto terminado.** El usuario actualizó la descripción del repo (sin "en desarrollo") y sumó los topics `docker` y `github-actions`. Se agregó la sección "Proyecto terminado" con el resumen, lo que quedó en la rama `empresa` y las mejoras posibles (sin implementar). Material de estudio solo local, excluido de Git en `.git/info/exclude`: `APRENDIZAJE.md` y `ENTREVISTAS.md` (guía para entrevistas y borrador del post de LinkedIn).
