@@ -6,7 +6,13 @@ Uso (con el entorno de la API activo, dentro de api/):
 
 Pide la contraseña del administrador dos veces con getpass: no se ve al escribirla, no queda en
 el historial de la consola ni en la lista de procesos (como pasaría si fuera un argumento) y
-nunca se genera ni se muestra. Después, ese administrador crea al resto de los usuarios desde la
+nunca se genera ni se muestra.
+
+Para instalaciones automáticas (por ejemplo, dentro de Docker sin terminal) existe
+`--password-stdin`: lee la contraseña de la entrada estándar, una línea, como
+`docker login --password-stdin`. Se le pasa desde un archivo: `... --password-stdin < archivo`.
+
+Después, ese administrador crea al resto de los usuarios desde la
 pantalla de administración.
 """
 
@@ -33,10 +39,26 @@ def ask_password(read=getpass.getpass) -> str:
         return password
 
 
+def password_from_stdin() -> str | None:
+    """Una línea de la entrada estándar (sin el salto de línea). None si no cumple las reglas."""
+    password = sys.stdin.readline().rstrip("\r\n")
+    problem = password_problem(password)
+    if problem:
+        print(f"No se creó nada: {problem}", file=sys.stderr)
+        return None
+    return password
+
+
 def create_company(args: argparse.Namespace, read=getpass.getpass) -> int:
     create_tables()  # por si la API todavía no arrancó nunca (crea las tablas que falten)
+    if getattr(args, "password_stdin", False):
+        password = password_from_stdin()
+        if password is None:
+            return 1
+    else:
+        password = ask_password(read)
     try:
-        create_organization_with_admin(args.empresa, args.admin, args.nombre, ask_password(read))
+        create_organization_with_admin(args.empresa, args.admin, args.nombre, password)
     except InvalidData as error:
         print(f"No se creó nada: {error}", file=sys.stderr)
         return 1
@@ -51,6 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     company.add_argument("empresa", help="Nombre de la empresa.")
     company.add_argument("--admin", required=True, help="Usuario del administrador.")
     company.add_argument("--nombre", help="Nombre para mostrar del administrador.")
+    company.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="Lee la contraseña de la entrada estándar (una línea). Nunca la pases como argumento.",
+    )
     args = parser.parse_args(argv)
     return create_company(args)
 

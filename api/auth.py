@@ -31,7 +31,12 @@ import oauth
 import passwords
 import ws_tokens
 from config import settings
-from organizations import claim_document, get_organization_name, organization_for
+from organizations import (
+    claim_document,
+    document_access,
+    get_organization_name,
+    organization_for,
+)
 from sessions import SESSION_DURATION, create_session, delete_session, get_session_user
 from users import upsert_github_user
 
@@ -164,9 +169,17 @@ def read_ws_token(
     organization_id = organization_for(user)
     if organization_id is None:
         raise HTTPException(status_code=401, detail="Iniciá sesión para abrir documentos")
-    # El documento se registra para esta empresa si es nuevo. Si es de otra empresa: 404, el
-    # mismo error que si no existiera (no se revela que existe).
-    if not claim_document(doc, organization_id):
+    if settings.app_mode == "empresa":
+        # Modo empresa: abrir un link nunca crea documentos (se crean con POST /org/documents).
+        # Inexistente → 404; de otra empresa → 403. Ninguno de los dos recibe token.
+        access = document_access(doc, organization_id)
+        if access == "missing":
+            raise HTTPException(status_code=404, detail="Documento no encontrado")
+        if access == "other":
+            raise HTTPException(status_code=403, detail="No tenés acceso a este documento")
+    # Modo portfolio: el link es la forma de compartir; el primero que lo abre lo registra para
+    # su empresa ("Demo"). Si es de otra empresa: 404, como si no existiera.
+    elif not claim_document(doc, organization_id):
         raise HTTPException(status_code=404, detail="Documento no encontrado")
     token = ws_tokens.create_ws_token(api_secret=settings.api_secret, document_name=doc, user=user)
     return {"token": token}

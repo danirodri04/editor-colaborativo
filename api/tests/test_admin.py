@@ -5,6 +5,7 @@ se borran al terminar (conftest.py).
 """
 
 import argparse
+import io
 import uuid
 from dataclasses import dataclass
 from urllib.parse import quote
@@ -108,6 +109,23 @@ def test_console_creates_company_and_admin_without_showing_the_password(company_
             "SELECT role FROM users WHERE username = %s", (f"pytest-cli-{suffix}",)
         ).fetchone()[0]
     assert role == "admin"
+
+
+def test_console_can_read_the_password_from_stdin(company_mode, capsys, monkeypatch):
+    suffix = uuid.uuid4().hex[:8]
+    args = console_args(f"pytest-org-stdin-{suffix}", f"pytest-stdin-{suffix}")
+    args.password_stdin = True
+    monkeypatch.setattr("sys.stdin", io.StringIO(ADMIN_PASSWORD + "\n"))
+    assert manage.create_company(args) == 0
+    output = capsys.readouterr()
+    assert ADMIN_PASSWORD not in output.out + output.err
+    assert can_log_in(f"pytest-stdin-{suffix}", ADMIN_PASSWORD)
+    # Una contraseña corta por stdin no crea nada.
+    args = console_args(f"pytest-org-stdin2-{suffix}", f"pytest-stdin2-{suffix}")
+    args.password_stdin = True
+    monkeypatch.setattr("sys.stdin", io.StringIO("corta\n"))
+    assert manage.create_company(args) == 1
+    assert "al menos 12" in capsys.readouterr().err
 
 
 def test_console_does_not_create_half_a_company(company_mode, capsys):
@@ -335,3 +353,74 @@ def test_document_list_needs_a_session_in_company_mode(companies, monkeypatch):
     monkeypatch.setattr(settings, "app_mode", "portfolio")
     # En portfolio no hay lista: los documentos se comparten por link, no se listan.
     assert client_for(companies[0].member_id).get("/org/documents").status_code == 404
+
+
+# --- Abrir documentos en modo empresa (revisión del 7.4) ---
+
+
+def ws_token(client: TestClient, name: str):
+    return client.get("/auth/ws-token", params={"doc": name})
+
+
+def document_exists(name: str) -> bool:
+    with get_connection() as conn:
+        return (
+            conn.execute("SELECT 1 FROM documents WHERE name = %s", (name,)).fetchone() is not None
+        )
+
+
+def test_opening_a_missing_document_does_not_create_it(companies):
+    # El caso del link a un documento borrado: antes se volvía a crear para quien lo abría.
+    client = client_for(companies[1].admin_id)
+    name = f"pytest-borrado-{uuid.uuid4()}"
+    assert client.get(f"/org/documents/{name}").status_code == 404
+    response = ws_token(client, name)
+    assert response.status_code == 404 and "token" not in response.json()
+    assert not document_exists(name)
+
+
+def test_documents_of_another_company_say_no_access_and_give_no_token(companies):
+    first, second = companies
+    name = new_document(first.org_id)
+    write(name, title="Solo de la primera")
+    outsider = client_for(second.admin_id)
+    access = outsider.get(f"/org/documents/{name}")
+    assert access.status_code == 403
+    assert access.json()["detail"] == "No tenés acceso a este documento"
+    token = ws_token(outsider, name)
+    assert token.status_code == 403 and "token" not in token.json()
+    assert "Solo de la primera" not in access.text + token.text
+    # Su dueña sí entra.
+    owner = client_for(first.member_id)
+    assert owner.get(f"/org/documents/{name}").status_code == 200
+    assert ws_token(owner, name).status_code == 200
+
+
+def test_new_documents_are_created_by_the_server_for_the_company(companies):
+    first, second = companies
+    client = client_for(first.member_id)
+    response = client.post("/org/documents")
+    assert response.status_code == 201
+    name = response.json()["name"]
+    uuid.UUID(name)  # nombre generado por el servidor
+    with get_connection() as conn:
+        org = conn.execute(
+            "SELECT organization_id FROM documents WHERE name = %s", (name,)
+        ).fetchone()[0]
+    assert org == first.org_id
+    assert ws_token(client, name).status_code == 200
+    assert ws_token(client_for(second.member_id), name).status_code == 403
+    with get_connection() as conn:  # nombre UUID: se borra acá (no empieza con "pytest-")
+        conn.execute("DELETE FROM documents WHERE name = %s", (name,))
+
+
+def test_creating_documents_needs_a_session_and_our_page(companies):
+    assert TestClient(app).post("/org/documents").status_code == 401
+    client = client_for(companies[0].member_id)
+    client.headers["Origin"] = "https://otro-sitio.example"
+    assert client.post("/org/documents").status_code == 403
+
+
+def test_invalid_document_names_are_not_found(companies):
+    client = client_for(companies[0].member_id)
+    assert client.get("/org/documents/no%20vale").status_code == 404

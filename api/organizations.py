@@ -11,6 +11,9 @@ token para abrirlo (ver `claim_document`). Desde ese momento, nadie de otra empr
 abrirlo ni ver su historial.
 """
 
+import uuid
+from typing import Literal
+
 from config import settings
 from database import DEMO_ORGANIZATION, get_connection
 from users import User
@@ -74,6 +77,30 @@ def list_documents(organization_id: int, limit: int = 500) -> list[tuple]:
             """,
             (organization_id, limit),
         ).fetchall()
+
+
+def document_access(name: str, organization_id: int) -> Literal["mine", "other", "missing"]:
+    """De quién es un documento, visto desde una empresa: suyo, de otra empresa o inexistente.
+    Solo lee: en modo empresa abrir un link nunca crea documentos."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT organization_id FROM documents WHERE name = %s", (name,)
+        ).fetchone()
+    if row is None:
+        return "missing"
+    return "mine" if row[0] == organization_id else "other"
+
+
+def create_document(organization_id: int) -> str:
+    """Crea un documento vacío para la empresa (modo empresa, botón "Crear documento nuevo").
+    El nombre lo genera el servidor: un UUID al azar, imposible de adivinar."""
+    name = str(uuid.uuid4())
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT INTO documents (name, content, organization_id) VALUES (%s, %s, %s)",
+            (name, b"", organization_id),
+        )
+    return name
 
 
 def document_belongs_to(name: str, organization_id: int) -> bool:

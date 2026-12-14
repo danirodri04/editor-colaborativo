@@ -6,7 +6,10 @@ Rutas para el administrador de cada empresa (el navegador llega por `/api/org/*`
 - POST /org/users/{id}/deactivate     → lo da de baja y cierra sus sesiones.
 - POST /org/users/{id}/password       → le pone una contraseña nueva y cierra sus sesiones.
 - GET  /org/documents                 → documentos de la empresa ("Mis documentos", paso 7.4).
-                                        Esta la puede usar cualquier usuario de la empresa.
+- POST /org/documents                 → crea un documento vacío de la empresa y da su nombre.
+- GET  /org/documents/{name}          → si se puede abrir: 200 (es de tu empresa), 403 (es de
+                                        otra empresa) o 404 (no existe).
+Las tres de documentos las puede usar cualquier usuario de la empresa.
 
 Controles, en este orden: solo existen en modo empresa (404 en portfolio), hace falta sesión
 (401) de un administrador (403), los pedidos que cambian algo tienen que venir de nuestra página
@@ -21,10 +24,11 @@ from pydantic import BaseModel, Field
 
 import org_users
 from auth import check_same_origin, no_store, require_mode
-from organizations import list_documents
+from organizations import create_document, document_access, list_documents
 from passwords import MAX_PASSWORD_LENGTH
 from sessions import get_session_user
 from users import User
+from ws_tokens import is_valid_document_name
 
 router = APIRouter(prefix="/org", tags=["administración"])
 
@@ -118,3 +122,23 @@ def list_company_documents(user: Member, response: Response) -> list[dict]:
         {"name": name, "title": title or None, "updated_at": updated_at.isoformat()}
         for name, title, updated_at in list_documents(user.organization_id)
     ]
+
+
+@router.post("/documents", status_code=201)
+def create_company_document(user: Member, request: Request) -> dict:
+    check_same_origin(request)
+    return {"name": create_document(user.organization_id)}
+
+
+@router.get("/documents/{name}")
+def check_document_access(user: Member, response: Response, name: str) -> dict:
+    """La página del documento pregunta esto antes de conectarse al sync."""
+    no_store(response)
+    if not is_valid_document_name(name):
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    access = document_access(name, user.organization_id)
+    if access == "missing":
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    if access == "other":
+        raise HTTPException(status_code=403, detail="No tenés acceso a este documento")
+    return {"name": name}

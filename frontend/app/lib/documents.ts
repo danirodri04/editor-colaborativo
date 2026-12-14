@@ -42,3 +42,33 @@ const DATE_FORMAT = new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", time
 export function formatUpdatedAt(date: Date): string {
   return DATE_FORMAT.format(date);
 }
+
+// Modo empresa: ¿se puede abrir este documento? La página lo pregunta antes de conectarse al sync.
+export type DocumentAccess = "ok" | "forbidden" | "missing" | "error";
+
+export async function checkDocumentAccess(name: string): Promise<DocumentAccess> {
+  try {
+    const response = await fetch(`/api/org/documents/${encodeURIComponent(name)}`, {
+      cache: "no-store",
+    });
+    if (response.ok) return "ok";
+    if (response.status === 403) return "forbidden";
+    if (response.status === 404) return "missing";
+    return "error";
+  } catch {
+    return "error";
+  }
+}
+
+// Modo empresa: el documento nuevo lo crea la API (con un nombre que genera el servidor) y queda
+// a nombre de la empresa. Devuelve el nombre, o null si no se pudo.
+export async function createCompanyDocument(): Promise<string | null> {
+  try {
+    const response = await fetch("/api/org/documents", { method: "POST" });
+    if (!response.ok) return null;
+    const { name } = (await response.json()) as { name?: unknown };
+    return typeof name === "string" && VALID_DOCUMENT_NAME.test(name) ? name : null;
+  } catch {
+    return null;
+  }
+}

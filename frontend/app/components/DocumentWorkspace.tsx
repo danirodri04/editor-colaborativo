@@ -1,11 +1,13 @@
 "use client";
 
-import { RiLockLine, RiLoginBoxLine, RiWifiOffLine } from "@remixicon/react";
+import { RiFileForbidLine, RiLockLine, RiLoginBoxLine, RiWifiOffLine } from "@remixicon/react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 
 import { displayNameFor, loginUrl } from "../lib/auth";
+import { checkDocumentAccess, type DocumentAccess } from "../lib/documents";
 import {
   type ConnectionTracker,
   connectionStateOf,
@@ -36,7 +38,24 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
   // El editor se conecta recién cuando sabemos quién es la persona. En modo empresa, sin sesión
   // no se conecta: no hay invitados (la API tampoco le daría el token).
   const needsLogin = state.status === "guest" && state.mode === "empresa";
-  const canConnect = state.status !== "loading" && !needsLogin;
+  // Modo empresa con sesión: antes de conectarse se pregunta a la API si el documento es de la
+  // empresa. Si es de otra o no existe, el editor no se monta: no hay conexión al sync ni token.
+  const companyUser = state.status === "user" && state.mode === "empresa";
+  const [access, setAccess] = useState<DocumentAccess | "checking">("checking");
+  const blocked = companyUser && access !== "ok" && access !== "checking";
+  const canConnect =
+    state.status !== "loading" && !needsLogin && (!companyUser || access === "ok");
+
+  useEffect(() => {
+    if (!companyUser) return;
+    let cancelled = false;
+    checkDocumentAccess(documentName).then((result) => {
+      if (!cancelled) setAccess(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [companyUser, documentName]);
   const connectionState = connectionStateOf(connection);
   const pendingChanges = hasPendingChanges(connection);
 
@@ -104,6 +123,7 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
               </a>
             </div>
           )}
+          {blocked && <AccessProblem access={access} />}
           {canConnect && (
             <div className="min-h-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm">
               <Editor
@@ -117,5 +137,35 @@ export default function DocumentWorkspace({ documentName }: DocumentWorkspacePro
         </div>
       </main>
     </>
+  );
+}
+
+const ACCESS_MESSAGES: Record<string, { title: string; detail: string }> = {
+  forbidden: {
+    title: "No tenés acceso a este documento",
+    detail: "Pertenece a otra empresa. Solo podés abrir los documentos de la tuya.",
+  },
+  missing: {
+    title: "No encontramos este documento",
+    detail: "Puede que se haya borrado o que el link esté mal copiado.",
+  },
+  error: {
+    title: "No se pudo verificar el acceso",
+    detail: "Revisá la conexión y recargá la página.",
+  },
+};
+
+// Lo que se ve en lugar del editor cuando el documento no se puede abrir (modo empresa).
+function AccessProblem({ access }: { access: string }) {
+  const message = ACCESS_MESSAGES[access] ?? ACCESS_MESSAGES.error;
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <RiFileForbidLine className="size-10 text-muted-foreground" aria-hidden />
+      <h1 className="text-xl font-semibold">{message.title}</h1>
+      <p className="max-w-md text-sm text-muted-foreground">{message.detail}</p>
+      <Link href="/" className={buttonVariants({ variant: "outline" })}>
+        Ir a mis documentos
+      </Link>
+    </div>
   );
 }
