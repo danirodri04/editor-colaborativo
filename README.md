@@ -1,5 +1,7 @@
 # Collaborative Editor
 
+[![CI](https://github.com/danirodri04/editor-colaborativo/actions/workflows/ci.yml/badge.svg)](https://github.com/danirodri04/editor-colaborativo/actions/workflows/ci.yml)
+
 A real-time collaborative document editor: several people edit the same document at once, see each other's cursors live, and never get edit conflicts.
 
 The interface is in Spanish.
@@ -122,6 +124,8 @@ Only the frontend (3000) and the sync server (1234) are published, and only on `
 ---
 
 # Editor colaborativo
+
+[![CI](https://github.com/danirodri04/editor-colaborativo/actions/workflows/ci.yml/badge.svg)](https://github.com/danirodri04/editor-colaborativo/actions/workflows/ci.yml)
 
 Un editor de documentos colaborativo en tiempo real: varias personas editan el mismo documento a la vez, ven los cursores de las demás en vivo y nunca tienen conflictos de edición.
 

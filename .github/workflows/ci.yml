@@ -1,0 +1,109 @@
+# Integración continua: en cada push (y en cada pull request) corre todas las pruebas y revisiones.
+# Cuatro trabajos en paralelo: API, sync, frontend e imágenes de Docker.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Solo lectura del repositorio: el workflow no necesita escribir nada en GitHub.
+permissions:
+  contents: read
+
+# Si llega un push nuevo a la misma rama, se cancela la corrida anterior (ahorra minutos).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (ruff + pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    # PostgreSQL de verdad para las pruebas (igual que en desarrollo). Es una base descartable.
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: editor
+          POSTGRES_PASSWORD: editor-ci
+          POSTGRES_DB: editor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U editor -d editor"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://editor:editor-ci@localhost:5432/editor
+      # Valores de prueba (no son secretos reales): la API los exige para arrancar.
+      GITHUB_CLIENT_ID: ci-client-id
+      GITHUB_CLIENT_SECRET: ci-client-secret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: api/requirements*.txt
+      - name: Clave de prueba al azar para la API
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "API_SECRET=$secret" >> "$GITHUB_ENV"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q -rf
+
+  sync:
+    name: Sync (node --test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  frontend:
+    name: Frontend (tsc + lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Los tipos de las rutas (PageProps) los genera Next; sin build, con `next typegen`.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Imágenes de Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # compose.yaml exige estas variables; para construir alcanzan valores de prueba.
+      - run: docker compose build
+        env:
+          POSTGRES_PASSWORD: ci-only
+          API_SECRET: ci-only-not-a-real-secret-0123456789
