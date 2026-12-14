@@ -1,0 +1,75 @@
+# Editor colaborativo: todo con un solo comando, en esta computadora.
+#   1. Copiar .env.example a .env y completarlo.
+#   2. docker compose up -d --build
+#   3. Abrir http://localhost:3000
+# Para apagar: docker compose down (los documentos quedan en el volumen postgres-data).
+#
+# Solo se publican el frontend y el sync, y solo en 127.0.0.1 (no se ven desde la red).
+# La base y la API quedan en la red interna de Docker.
+
+name: editor
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: editor
+      POSTGRES_DB: editor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    volumes:
+      # Desde PostgreSQL 18 la imagen oficial pide montar /var/lib/postgresql (no .../data).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U editor -d editor"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://editor:${POSTGRES_PASSWORD}@postgres:5432/editor
+      API_SECRET: ${API_SECRET:?Falta API_SECRET en .env}
+      # Login con GitHub (opcional: sin estas dos, se entra como invitado).
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      APP_URL: http://localhost:${FRONTEND_PORT:-3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  sync:
+    build: ./sync
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+      API_SECRET: ${API_SECRET}
+      SYNC_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${SYNC_PORT:-1234}:1234"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        SITE_URL: http://localhost:${FRONTEND_PORT:-3000}
+        NEXT_PUBLIC_SYNC_URL: ws://127.0.0.1:${SYNC_PORT:-1234}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

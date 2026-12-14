@@ -45,6 +45,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // En Docker (NEXT_OUTPUT=standalone) Next arma una carpeta con solo lo necesario para correr
+  // en producción (server.js + las dependencias que usa). En desarrollo no se usa.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

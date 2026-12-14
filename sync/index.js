@@ -86,7 +86,9 @@ async function authenticate({ token, documentName }) {
 }
 
 const server = new Server({
-  address: "127.0.0.1", // Solo conexiones desde esta misma computadora (se revisa en el deploy).
+  // Por defecto, solo conexiones desde esta misma computadora. En Docker se usa SYNC_HOST=0.0.0.0
+  // dentro del contenedor; afuera el puerto se publica solo en 127.0.0.1 (ver compose.yaml).
+  address: process.env.SYNC_HOST ?? "127.0.0.1",
   port: 1234,
   onAuthenticate: authenticate,
   onStateless: createStatelessHandler({ saveVersion }),
