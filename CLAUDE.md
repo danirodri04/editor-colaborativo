@@ -8,6 +8,7 @@
 - Activar el entorno de la API: PowerShell `.\.venv\Scripts\Activate.ps1` · Git Bash `source .venv/Scripts/activate`
 - Servidor de sync: `cd sync && npm start` (ws://127.0.0.1:1234). Lee `sync/.env`; con `node index.js` solo, falla por falta de variables.
 - API: `cd api; .\.venv\Scripts\Activate.ps1; fastapi dev main.py` (PowerShell) (http://127.0.0.1:8000, docs en /docs)
+- Modo empresa: `APP_MODE=empresa` en `api/.env` (o en la variable de entorno). Crear una empresa y su administrador: `cd api` + entorno activo → `python manage.py crear-empresa "Nombre" --admin usuario` (pide la contraseña; nunca se muestra).
 
 ## Estructura
 - `frontend/`: Next.js (App Router, sin `src`, páginas en `frontend/app`)

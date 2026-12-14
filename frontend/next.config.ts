@@ -55,6 +55,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/api/auth/:path*", destination: `${apiUrl}/auth/:path*` },
       { source: "/api/history/:path*", destination: `${apiUrl}/history/:path*` },
+      { source: "/api/org/:path*", destination: `${apiUrl}/org/:path*` },
     ];
   },
   /* config options here */

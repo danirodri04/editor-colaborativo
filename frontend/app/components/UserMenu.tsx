@@ -1,6 +1,7 @@
 "use client";
 
-import { RiGithubFill, RiLoginBoxLine, RiLogoutBoxRLine } from "@remixicon/react";
+import { RiGithubFill, RiLoginBoxLine, RiLogoutBoxRLine, RiTeamLine } from "@remixicon/react";
+import Link from "next/link";
 import type { MouseEvent } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -71,6 +72,16 @@ export default function UserMenu() {
       >
         {name}
       </span>
+      {state.mode === "empresa" && state.user.role === "admin" && (
+        <Link
+          href="/admin"
+          aria-label="Administrar usuarios"
+          title="Administrar usuarios"
+          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        >
+          <RiTeamLine />
+        </Link>
+      )}
       <Button variant="ghost" size="icon-sm" onClick={logout} aria-label="Cerrar sesión">
         <RiLogoutBoxRLine />
       </Button>

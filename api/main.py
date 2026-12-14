@@ -7,6 +7,7 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+import admin
 import auth
 import history
 import versions
@@ -57,6 +58,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Editor colaborativo API", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(history.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")
