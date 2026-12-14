@@ -123,9 +123,6 @@ def test_document_names_are_validated():
 
 # --- Ruta GET /auth/ws-token ---
 
-# Documento de prueba (se registra para "Demo" al pedir el token y se borra al terminar).
-DOC = "pytest-ws-token"
-
 
 @pytest.fixture
 def client() -> TestClient:
@@ -138,22 +135,22 @@ def claims_from(response) -> dict:
 
 
 def test_route_gives_a_guest_token_without_session(client):
-    response = client.get("/auth/ws-token", params={"doc": DOC})
+    response = client.get("/auth/ws-token", params={"doc": "abc-1"})
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     claims = claims_from(response)
-    assert claims["sub"] == "guest" and claims["doc"] == DOC
+    assert claims["sub"] == "guest" and claims["doc"] == "abc-1"
 
 
 def test_route_gives_a_user_token_with_session(client, test_user):
     client.cookies.set("session", create_session(test_user.id))
-    claims = claims_from(client.get("/auth/ws-token", params={"doc": DOC}))
+    claims = claims_from(client.get("/auth/ws-token", params={"doc": "abc-1"}))
     assert claims["sub"] == f"user:{test_user.id}"
 
 
 def test_route_treats_a_tampered_session_as_guest(client):
     client.cookies.set("session", "cookie-inventada")
-    claims = claims_from(client.get("/auth/ws-token", params={"doc": DOC}))
+    claims = claims_from(client.get("/auth/ws-token", params={"doc": "abc-1"}))
     assert claims["sub"] == "guest"
 
 

@@ -8,9 +8,8 @@ import hashlib
 import secrets
 from datetime import timedelta
 
-from config import settings
 from database import get_connection
-from users import USER_COLUMNS, User
+from users import User
 
 SESSION_DURATION = timedelta(days=7)
 
@@ -51,24 +50,18 @@ def create_session(user_id: int) -> str:
 
 
 def get_session_user(token: str | None) -> User | None:
-    """Devuelve el usuario de la sesión, o None si el token no existe, fue alterado o venció.
-
-    También None si el usuario fue dado de baja, o si es de GitHub y la API está en modo empresa
-    (ahí solo valen las cuentas con contraseña: una sesión vieja de GitHub no sirve).
-    """
+    """Devuelve el usuario de la sesión, o None si el token no existe, fue alterado o venció."""
     if not _is_plausible_token(token):
         return None
-    only_password_users = settings.app_mode == "empresa"
     with get_connection() as conn:
         row = conn.execute(
-            f"""
-            SELECT {USER_COLUMNS}
+            """
+            SELECT u.id, u.github_id, u.login, u.name, u.avatar_url
             FROM sessions AS s
             JOIN users AS u ON u.id = s.user_id
-            WHERE s.token_hash = %s AND s.expires_at > now() AND u.is_active
-              AND (NOT %s OR u.password_hash IS NOT NULL)
+            WHERE s.token_hash = %s AND s.expires_at > now()
             """,
-            (hash_token(token), only_password_users),
+            (hash_token(token),),
         ).fetchone()
     return User(*row) if row else None
 
@@ -79,12 +72,6 @@ def delete_session(token: str | None) -> None:
         return
     with get_connection() as conn:
         conn.execute("DELETE FROM sessions WHERE token_hash = %s", (hash_token(token),))
-
-
-def delete_user_sessions(user_id: int) -> None:
-    """Cierra todas las sesiones de un usuario (al darlo de baja o cambiarle la contraseña)."""
-    with get_connection() as conn:
-        conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
 
 
 def delete_expired_sessions() -> int:

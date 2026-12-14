@@ -2,43 +2,18 @@
 
 Guía para retomar el trabajo sin perder el hilo. El detalle de etapas y decisiones está en `PLAN.md`.
 
-## Dónde quedamos (2026-12-14)
+## Dónde quedamos (2026-12-11)
 
-- Etapas 1 a 5: hechas y subidas a GitHub. El proyecto **no** se publica en internet: corre en local o en un servidor propio.
-- Etapa 7 (versión para empresas por VPN, unos 30 usuarios). Detalle y decisiones en `PLAN.md`.
-  - [x] 7.1 Empresas: cada usuario ve y edita solo los documentos de su empresa (lo existente quedó en "Demo").
-  - [x] 7.2 Login con usuario y contraseña (Argon2id, bloqueo de 15 min tras 5 intentos) con `APP_MODE=empresa`.
-  - [x] 7.3 Administración: `python manage.py crear-empresa` y la pantalla `/admin`.
-  - [x] 7.4 "Mis documentos" en el inicio (modo empresa), con el título de cada documento.
-  - [x] 7.5 Instalación con Docker Compose (postgres, api, sync, frontend, Caddy con HTTPS interno y backups diarios). Guía: `docs/instalacion.md`.
-  - En modo empresa, abrir un link nunca crea documentos: se crean solo con "Crear documento nuevo". Un documento de otra empresa muestra "No tenés acceso" y no se conecta al sync.
-- Commits locales de la etapa 7 (sin subir): `e1817e4`, `90cb7a9`, `2fa09a3`, `6adacb2`, `308c808`, `46d231d`, `8caa4fd` y el del 7.5. El push lo hace el usuario.
-- Docker: el comando `docker` está en `C:\Users\elpol\AppData\Local\Programs\DockerDesktop\resources\bin` (si una terminal vieja no lo encuentra, abrir una nueva).
+- Etapas 1 a 4: hechas (frontend, editor, colaboración en tiempo real, guardado en PostgreSQL).
+- Etapa 5 (casi terminada). Orden acordado: 5.4.6 → 5.9 → 5.8 → 5.5 → 5.6 → 5.7 (detalle en `PLAN.md`).
+  - [x] 5.1 Salas con links · [x] 5.2 Nombre y color · [x] 5.3 Interfaz shadcn/ui · [x] 5.4 Login con GitHub.
+  - [x] 5.9 Estado de la conexión · [x] 5.8 Editor Tiptap · [x] 5.5 Permisos en el sync · [x] 5.6 Historial.
+  - [x] 5.7.1 Encabezados de seguridad · [x] 5.7.2 `iss` y limpieza de sesiones · [ ] 5.7.3 revisión general.
+- Etapa 5 subida a GitHub por el usuario (2026-12-11). Desde acá, los commits nuevos quedan locales hasta que el usuario los suba.
+- Siguiente: etapa 6 (deploy, tests, README en inglés). Pendientes anotados para el deploy: límite de pedidos
+  en `/auth/*` e `/history/*`, `connect-src` y `NEXT_PUBLIC_SYNC_URL` con la dirección real del sync (`wss://`).
 - Para agregar componentes de shadcn: `cd frontend` → `npx shadcn@4.24.1 add <componente>` (van a `frontend/components/ui/`).
-- Para abrir un documento (modo portfolio): http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
-
-## Probar el modo empresa (7.1 a 7.4)
-
-1. En `api/.env` poné `APP_MODE=empresa` (sin esa línea, o con `portfolio`, todo funciona como antes).
-2. Crear una empresa y su administrador (la contraseña la elegís vos; no se ve al escribirla):
-   `cd api` → `.\.venv\Scripts\Activate.ps1` → `python manage.py crear-empresa "Mi Empresa" --admin ana`
-3. Levantar API, sync y frontend (tabla de abajo) y entrar a http://localhost:3000 → "Ingresar".
-4. Como administrador: ícono de personas en la barra → `/admin` → crear usuarios, darlos de baja o restablecer contraseñas.
-5. Crear documentos y verlos en "Mis documentos". Para comprobar el aislamiento, crear otra empresa con
-   `manage.py` y verificar que su usuario no ve ni puede abrir los documentos de la primera.
-6. En modo empresa, una sesión de GitHub no vale: al volver al modo portfolio hay que ingresar con GitHub de nuevo.
-
-## Probar la instalación con Docker (7.5)
-
-Sin tocar la base de desarrollo: un proyecto de Compose aparte, con su propio `.env` de prueba.
-
-1. Copiar `.env.example` a un archivo de prueba y completar `SITE_HOST=localhost`, `POSTGRES_PASSWORD` y `API_SECRET` (valores al azar).
-2. `docker compose -p editor-prueba --env-file <archivo> up -d --build` y ver `docker compose -p editor-prueba ps`.
-3. Certificado: `docker compose -p editor-prueba cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt` (ver `docs/instalacion.md` para instalarlo).
-4. Empresa: `docker compose -p editor-prueba exec api python manage.py crear-empresa "Prueba" --admin ana`.
-5. Entrar a https://localhost. Al terminar: `docker compose -p editor-prueba down -v` (el `-v` borra los volúmenes **de ese proyecto de prueba**; nunca usarlo en el servidor real).
-
-Los puertos 80 y 443 tienen que estar libres. El desarrollo local (`npm run dev`, `fastapi dev`) sigue igual que siempre.
+- Para abrir un documento: http://localhost:3000 → "Crear documento nuevo" → compartir el link `/doc/...`.
 
 ## Cómo funciona el login (5.4)
 
@@ -94,7 +69,7 @@ Cada uno en su propia terminal (PowerShell). **Orden: primero la API, después e
 | Sync | `cd sync` → `npm start` (no `node index.js`: no leería `.env`) | ws://127.0.0.1:1234 |
 | Frontend | `cd frontend` → `npm run dev` | http://localhost:3000 |
 
-Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .`, `ruff format --check .` y `pytest` (las pruebas usan la base de desarrollo, pero solo crean y borran datos de prueba: usuarios con `github_id` negativo o usuario `pytest-...`, y documentos, versiones y empresas `pytest-...`).
+Revisar el código de la API (entorno activo, dentro de `api/`): `ruff check .`, `ruff format --check .` y `pytest` (las pruebas usan la base de desarrollo, pero solo crean y borran usuarios de prueba con `github_id` negativo y versiones de documentos `pytest-...`).
 Revisar el sync: `cd sync` → `npm test`.
 Revisar el frontend: `cd frontend` → `npx tsc --noEmit` y `npm run lint`.
 Probar la versión de producción (encabezados de seguridad sin `unsafe-eval`): `cd frontend` → `npx next build` → `npx next start -p 3100` (otro puerto, así no choca con `npm run dev`).

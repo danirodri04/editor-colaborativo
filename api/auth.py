@@ -1,4 +1,4 @@
-"""Login (paso 5.4: GitHub; paso 7.2: usuario y contraseña).
+"""Login con GitHub (paso 5.4).
 
 El navegador llega a estas rutas a través de Next.js (`/api/auth/*` → `/auth/*`),
 así que para el navegador son del mismo sitio que la página: no hace falta CORS.
@@ -10,12 +10,7 @@ Flujo:
                            crea la sesión (cookie) y vuelve a la página donde estaba.
 4. /auth/me              → dice quién soy (o invitado).
 5. /auth/logout (POST)   → borra la sesión de la base y la cookie.
-6. /auth/ws-token        → token corto para conectarse al sync, solo para documentos de la
-                           empresa de quien lo pide (etapa 7).
-7. /auth/login (POST)    → usuario y contraseña (solo con APP_MODE=empresa, paso 7.2).
-
-Con APP_MODE=empresa no hay invitados ni GitHub: las rutas de GitHub responden 404.
-Con APP_MODE=portfolio no existe /auth/login: todo sigue como antes.
+6. /auth/ws-token        → token corto para conectarse al sync (usuario o invitado).
 """
 
 import logging
@@ -25,18 +20,10 @@ from urllib.parse import quote, unquote
 
 from fastapi import APIRouter, Cookie, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
 
 import oauth
-import passwords
 import ws_tokens
 from config import settings
-from organizations import (
-    claim_document,
-    document_access,
-    get_organization_name,
-    organization_for,
-)
 from sessions import SESSION_DURATION, create_session, delete_session, get_session_user
 from users import upsert_github_user
 
@@ -85,73 +72,19 @@ def no_store(response: Response) -> Response:
     return response
 
 
-def check_same_origin(request: Request) -> None:
-    """Defensa extra contra CSRF (además de SameSite) para pedidos que cambian algo: tienen que
-    venir de nuestra propia página. Los navegadores siempre mandan Origin en un POST."""
-    if request.headers.get("origin") != settings.app_url:
-        raise HTTPException(status_code=403, detail="Origen no permitido")
-
-
-def require_mode(mode: str) -> None:
-    # Una ruta que no corresponde al modo actual responde como si no existiera.
-    if settings.app_mode != mode:
-        raise HTTPException(status_code=404, detail="Not Found")
-
-
 @router.get("/me")
 def read_current_user(response: Response, session: Annotated[str | None, Cookie()] = None) -> dict:
     no_store(response)
     user = get_session_user(session)
     if user is None:
         if session:
-            # Cookie vencida, cerrada, alterada o de un usuario dado de baja: la borramos.
+            # Cookie vencida, cerrada o alterada: la borramos del navegador.
             delete_private_cookie(response, SESSION_COOKIE)
-        return {"authenticated": False, "mode": settings.app_mode, "user": None}
+        return {"authenticated": False, "user": None}
     return {
         "authenticated": True,
-        "mode": settings.app_mode,
-        "user": {
-            "login": user.login,
-            "name": user.name,
-            "avatar_url": user.avatar_url,
-            "role": user.role,
-            "organization": get_organization_name(user.organization_id),
-        },
+        "user": {"login": user.login, "name": user.name, "avatar_url": user.avatar_url},
     }
-
-
-class LoginRequest(BaseModel):
-    # Límites de largo: nada enorme llega al hash (que es caro a propósito).
-    username: str = Field(min_length=1, max_length=100)
-    password: str = Field(min_length=1, max_length=passwords.MAX_PASSWORD_LENGTH)
-
-
-LOGIN_FAILED = (
-    "Usuario o contraseña incorrectos. Después de "
-    f"{passwords.MAX_FAILED_LOGINS} intentos fallidos la cuenta se bloquea "
-    f"{int(passwords.LOCK_DURATION.total_seconds() // 60)} minutos."
-)
-
-
-@router.post("/login")
-def password_login(
-    body: LoginRequest,
-    request: Request,
-    session: Annotated[str | None, Cookie()] = None,
-) -> Response:
-    require_mode("empresa")
-    check_same_origin(request)
-    user = passwords.authenticate(body.username, body.password)
-    if user is None:
-        # Siempre el mismo mensaje: no revela si el usuario existe ni si está bloqueado.
-        raise HTTPException(status_code=401, detail=LOGIN_FAILED)
-    # Igual que con GitHub: nunca se reutiliza una sesión anterior al login.
-    delete_session(session)
-    response = no_store(Response(status_code=204))
-    set_private_cookie(
-        response, SESSION_COOKIE, create_session(user.id), int(SESSION_DURATION.total_seconds())
-    )
-    return response
 
 
 @router.get("/ws-token")
@@ -163,31 +96,14 @@ def read_ws_token(
     no_store(response)
     if not ws_tokens.is_valid_document_name(doc):
         raise HTTPException(status_code=400, detail="Nombre de documento inválido")
-    # Sin sesión (o con una vencida) es invitado: en modo portfolio edita igual (empresa "Demo");
-    # en modo empresa no tiene empresa y no recibe token.
+    # Sin sesión (o con una vencida) el token es de invitado: puede editar igual.
     user = get_session_user(session)
-    organization_id = organization_for(user)
-    if organization_id is None:
-        raise HTTPException(status_code=401, detail="Iniciá sesión para abrir documentos")
-    if settings.app_mode == "empresa":
-        # Modo empresa: abrir un link nunca crea documentos (se crean con POST /org/documents).
-        # Inexistente → 404; de otra empresa → 403. Ninguno de los dos recibe token.
-        access = document_access(doc, organization_id)
-        if access == "missing":
-            raise HTTPException(status_code=404, detail="Documento no encontrado")
-        if access == "other":
-            raise HTTPException(status_code=403, detail="No tenés acceso a este documento")
-    # Modo portfolio: el link es la forma de compartir; el primero que lo abre lo registra para
-    # su empresa ("Demo"). Si es de otra empresa: 404, como si no existiera.
-    elif not claim_document(doc, organization_id):
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
     token = ws_tokens.create_ws_token(api_secret=settings.api_secret, document_name=doc, user=user)
     return {"token": token}
 
 
 @router.get("/github/login")
 def github_login(next_path: Annotated[str | None, Query(alias="next")] = None) -> Response:
-    require_mode("portfolio")
     state = oauth.generate_state()
     code_verifier = oauth.generate_code_verifier()
     authorize_url = oauth.build_authorize_url(
@@ -216,8 +132,6 @@ def github_callback(
     oauth_next: Annotated[str | None, Cookie()] = None,
     session: Annotated[str | None, Cookie()] = None,
 ) -> Response:
-    require_mode("portfolio")
-
     def finish(location: str) -> Response:
         # Las cookies del login son de un solo uso: se borran siempre, salga bien o mal.
         response = no_store(RedirectResponse(location, status_code=303))
@@ -268,7 +182,10 @@ def github_callback(
 
 @router.post("/logout", status_code=204)
 def logout(request: Request, session: Annotated[str | None, Cookie()] = None) -> Response:
-    check_same_origin(request)
+    # Defensa extra contra CSRF (además de SameSite): el pedido tiene que venir de nuestra
+    # propia página. Los navegadores siempre mandan Origin en un POST.
+    if request.headers.get("origin") != settings.app_url:
+        raise HTTPException(status_code=403, detail="Origen no permitido")
     delete_session(session)
     response = no_store(Response(status_code=204))
     delete_private_cookie(response, SESSION_COOKIE)

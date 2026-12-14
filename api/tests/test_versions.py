@@ -1,7 +1,7 @@
 """Pruebas del historial de versiones (paso 5.6).
 
-Solo usan documentos llamados "pytest-...", registrados para la empresa Demo (la del modo
-portfolio). Se borran al terminar, con sus versiones (ver conftest.py).
+Solo usan documentos llamados "pytest-..." y borran únicamente sus versiones. La tabla
+documents no se toca: en la prueba del PUT se reemplaza el guardado por una función vacía.
 """
 
 import uuid
@@ -25,9 +25,10 @@ def delete_test_versions() -> None:
 
 
 @pytest.fixture
-def doc_name(demo_document):
+def doc_name():
+    versions.create_versions_table()
     delete_test_versions()
-    yield demo_document
+    yield f"{PREFIX}{uuid.uuid4()}"
     delete_test_versions()
 
 
@@ -85,25 +86,11 @@ def test_unknown_kinds_are_rejected_by_the_database(doc_name):
 # --- Rutas ---
 
 
-def test_saving_a_document_creates_an_auto_version(doc_name, client):
+def test_saving_a_document_creates_an_auto_version(doc_name, client, monkeypatch):
+    monkeypatch.setattr(main, "save_document", lambda name, content: None)
     response = client.put(f"/documents/{doc_name}", content=b"estado", headers=internal_headers())
     assert response.status_code == 204
     assert [v["kind"] for v in versions.list_versions(doc_name)] == ["auto"]
-    read = client.get(f"/documents/{doc_name}", headers=internal_headers())
-    assert read.content == b"estado"
-
-
-def test_unregistered_documents_are_not_saved(client):
-    # Sin token no hay documento: el guardado no crea filas sin empresa.
-    name = f"{PREFIX}{uuid.uuid4()}"
-    response = client.put(f"/documents/{name}", content=b"estado", headers=internal_headers())
-    assert response.status_code == 404
-    assert versions.list_versions(name) == []
-
-
-def test_a_registered_but_empty_document_loads_as_new(doc_name, client):
-    # Recién registrado (contenido vacío): el sync lo tiene que abrir como documento nuevo.
-    assert client.get(f"/documents/{doc_name}", headers=internal_headers()).status_code == 404
 
 
 def test_internal_route_creates_manual_versions(doc_name, client, test_user):

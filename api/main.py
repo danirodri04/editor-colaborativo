@@ -2,13 +2,11 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
-from urllib.parse import unquote
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
-import admin
 import auth
 import history
 import versions
@@ -59,7 +57,6 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Editor colaborativo API", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(history.router)
-app.include_router(admin.router)
 
 
 @app.get("/health")
@@ -83,29 +80,12 @@ def read_document(name: str):
     return Response(content=content, media_type="application/octet-stream")
 
 
-MAX_TITLE_LENGTH = 100
-
-
-def clean_title(raw: str | None) -> str | None:
-    """Título que manda el sync en X-Document-Title (codificado con encodeURIComponent).
-    Se decodifica, se sacan caracteres de control y se limita el largo. None = no vino."""
-    if raw is None:
-        return None
-    text = unquote(raw, errors="replace")
-    # Caracteres de control (saltos de línea, tabulaciones, \x00...) → espacio.
-    text = "".join(char if char.isprintable() else " " for char in text)
-    return " ".join(text.split())[:MAX_TITLE_LENGTH]
-
-
 @app.put("/documents/{name}", status_code=204, dependencies=[Depends(verify_api_secret)])
 async def write_document(name: str, request: Request):
     content = await request.body()
     if not content:
         raise HTTPException(status_code=400, detail="El cuerpo del pedido está vacío")
-    title = clean_title(request.headers.get("x-document-title"))
-    # Solo se guardan documentos ya registrados para una empresa (al pedir el token).
-    if not await run_in_threadpool(save_document, name, content, title):
-        raise HTTPException(status_code=404, detail="Documento no registrado")
+    await run_in_threadpool(save_document, name, content)
     # Historial (5.6): como mucho una versión automática cada 10 minutos.
     await run_in_threadpool(versions.save_auto_version_if_due, name, content)
     return Response(status_code=204)
